@@ -1,0 +1,35 @@
+{
+ "gap_intervals": 4,
+ "gap_total_s": 66.27,
+ "saved_s": 6.02,
+ "dur_in": 707.446,
+ "dur_out_expected": 701.422,
+ "speech_segments_checked": 4,
+ "joins": 8,
+ "join_jump_max": 0.0473,
+ "jump_p999_whole": 0.2908,
+ "speech_corr_min": 0.91633,
+ "speech_corr_median": 0.97242,
+ "gaps_out1x": [
+  [
+   42.133,
+   55.333,
+   "tts"
+  ],
+  [
+   584.133,
+   608.733,
+   "tts"
+  ],
+  [
+   610.0,
+   637.7,
+   "tts"
+  ],
+  [
+   706.533,
+   707.3,
+   "sessiz"
+  ]
+ ]
+}

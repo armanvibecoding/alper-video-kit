@@ -1,0 +1,10 @@
+scene("c10");
+sceneIn("c10", L(532.55), "flip");
+drift("c10", L(532.55), L(534.2), { rotationY: -10 }, { rotationY: 6 });
+tl.fromTo(".c10b", { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.4, ease: "power3.out", stagger: 0.06 }, L(532.6));
+tl.fromTo("#c10lens", { x: 120, y: 80 }, { x: 330, y: 150, duration: 0.5, ease: "power2.inOut" }, L(532.6));
+tl.to("#c10lens", { x: 200, y: 220, duration: 0.5, ease: "power2.inOut" }, L(533.1));
+tl.to("#c10lens", { x: 360, y: 290, duration: 0.5, ease: "power2.inOut" }, L(533.6));
+wordsIn("#c10a", [533.16, 533.28, 533.48, 533.74], 0.3);
+sceneOut("c10", L(534.12), "fade");
+sfx(532.55, "whoosh-short", -30); sfx(533.1, "click-soft", -31);

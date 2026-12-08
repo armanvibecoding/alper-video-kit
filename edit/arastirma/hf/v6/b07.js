@@ -1,0 +1,10 @@
+scene("c7");
+sceneIn("c7", L(479.15), "wipe");
+drift("c7", L(479.15), L(482.2), { rotationY: 10, rotationX: 6 }, { rotationY: -6, rotationX: 0 });
+tl.fromTo(".c7src", { opacity: 0, y: -40 }, { opacity: 1, y: 0, duration: 0.35, ease: "expo.out", stagger: 0.08 }, L(479.2));
+[["#c7s0", 480.78], ["#c7s1", 481.36], ["#c7s2", 481.50]].forEach(([s, t]) => tl.to(s, { boxShadow: "inset 0 0 0 5px #f4845d, 0 40px 80px rgba(0,0,0,0.7)", scale: 1.08, duration: 0.15, ease: "back.out(2)" }, L(t)));
+wordsIn("#c7a", [479.30, 480.24]);
+wordsIn("#c7b", [480.78, 481.36, 481.50], 0.32);
+sceneOut("c7", L(482.05), "whip");
+sfx(479.15, "whoosh-short", -29); sfx(482.05, "whoosh-short", -30);
+sfx(480.66, "click-soft", -31); sfx(481.28, "click-soft", -31); sfx(481.46, "click-soft", -31);

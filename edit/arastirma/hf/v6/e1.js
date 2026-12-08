@@ -1,0 +1,23 @@
+// E1 training mode: phone label, kinetic quotes and chip lists in the free right column (slot A)
+PL(51.0, 55.0, { k: "ALGORİTMA EĞİTİLİYOR", b: "20 video" });
+sfx(51.0, "click-soft", -31);
+Q(58.0, 62.2, { slot: "A", k: "EĞİTİM", size: 76, lines: [["Sıfır", "bir"], ["*Instagram"], ["hesabı."]], wt: [58.24, 58.46, 58.56, 58.82] });
+sfx(58.0, "whoosh-short", -31);
+Q(66.0, 70.6, { slot: "A", k: "ALGORİTMA", size: 72, lines: [["Neye", "*etkileşim"], ["verirsek,"], ["o", "geliyor."]], wt: [66.44, 66.66, 67.10, 68.20, 69.08] });
+sfx(66.0, "whoosh-short", -31);
+LIST(76.0, 87.0, { slot: "A", k: "AVCI METODU · OTOMASYON", items: [{ s: "Burner hesap", t: 76.22 }, { s: "Uzaktan bağlantı", t: 81.80 }, { s: "Kablo ile", t: 83.38 }, { s: "Bilgisayardan yönetim", t: 84.78 }] });
+sfx(76.4, "pop", -32); sfx(81.6, "click-soft", -32); sfx(83.6, "click-soft", -32); sfx(85.4, "click-soft", -32);
+Q(87.2, 92.6, { slot: "A", k: "İLK İŞ", size: 76, lines: [["Niş", "değil,"], ["markaların"], ["*video", "*dili."]], wt: [89.12, 89.50, 90.12, 90.78, 91.00] });
+sfx(87.2, "whoosh-short", -31);
+LIST(96.8, 109.6, { slot: "A", k: "RADAR HER VİDEODA", items: [{ s: "İzle", t: 97.3 }, { s: "Linki kopyala", t: 98.78 }, { s: "Beğen", t: 99.82 }, { s: "Kaydet", t: 104.2, mode: "strike" }, { s: "Takip", t: 105.0, mode: "strike" }, { s: "Yorum", t: 105.6, mode: "strike" }] });
+sfx(97.3, "click-soft", -32); sfx(99.2, "click-soft", -32); sfx(99.9, "pop", -32); sfx(104.2, "click", -33); sfx(105.0, "click", -33); sfx(105.6, "click", -33);
+Q(113.6, 120.8, { slot: "A", k: "ASIL AMAÇ", size: 76, lines: [["Gerçek", "bir"], ["*problemi"], ["çözen", "ürün."]], wt: [116.00, 116.40, 116.68, 117.18, 117.60] });
+sfx(113.6, "whoosh-short", -31);
+LIST(128.6, 137.0, { slot: "A", k: "AI VİDEOYA UYGUN ÜRÜN", items: [{ s: "Hızlı test", t: 131.48 }, { s: "Influencer", t: 133.0 }, { s: "UGC video", t: 134.14 }] });
+sfx(131.6, "click-soft", -32); sfx(133.0, "click-soft", -32); sfx(134.2, "pop", -32);
+Q(139.6, 144.6, { slot: "A", k: "STRATEJİ", size: 76, lines: [["Hızlı", "test", "et,"], ["*başarılıyı"], ["ölçekle."]], wt: [140.18, 140.78, 140.80, 141.28, 142.06] });
+sfx(139.6, "whoosh-short", -31);
+Q(146.0, 151.4, { slot: "A", k: "SIFIR HESAP", size: 76, lines: [["*1", "*saatten"], ["kısa", "sürede"], ["hazır."]], wt: [146.80, 147.68, 148.12, 148.50, 150.20] });
+sfx(146.0, "whoosh-short", -31); sfx(146.8, "pop", -32);
+PL(151.8, 156.8, { k: "ALGORİTMA EĞİTİLİYOR" });
+sfx(151.8, "click-soft", -31);

@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1920, height=1080">
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+@font-face { font-family: "SFPro"; src: url("assets/fonts/SFNS.ttf") format("truetype"); font-weight: 100 1000; }
+@font-face { font-family: "SFMono"; src: url("assets/fonts/SFNSMono.ttf") format("truetype"); font-weight: 300 900; }
+:root { --ground: #09090a; --ink: #f5f5f4; --mute: #8a8a8e; --accent: #f4845d; --font-display: "SFPro"; --font-mono: "SFMono"; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--ground); }
+#root { position: relative; width: 1920px; height: 1080px; font-family: var(--font-display); color: var(--ink); overflow: hidden; }
+.plate { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: cover; }
+.balloon { clip-path: circle(141px at 1302px 147px); }
+.layer { position: absolute; inset: 0; pointer-events: none; }
+#dim { position: absolute; left: 0; top: 0; width: 1920px; height: 930px; background: rgba(9, 9, 10, 0.8); }
+/* full takeover scenes: never inside the balloon box or the caption band */
+.gfull { position: absolute; inset: 0; pointer-events: none;
+  clip-path: polygon(0px 250px, 1150px 250px, 1150px 290px, 1450px 290px, 1450px 250px, 1920px 250px, 1920px 930px, 0px 930px); }
+/* card stops: graphics only in the free column right of the score card */
+.gcol { position: absolute; inset: 0; pointer-events: none; clip-path: polygon(1236px 292px, 1920px 292px, 1920px 930px, 1236px 930px); }
+.wh { position: absolute; inset: 0; }
+.stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; perspective: 2000px; perspective-origin: 50% 55%; }
+.gcol .stage { perspective-origin: 81% 55%; }
+.cam, .fly { position: absolute; inset: 0; transform-style: preserve-3d; }
+.bgl { position: absolute; left: -200px; top: 120px; width: 2320px; height: 980px;
+  background-image: radial-gradient(rgba(245,245,244,0.10) 1.6px, transparent 1.8px); background-size: 46px 46px; }
+.gcol .bgl { -webkit-mask-image: radial-gradient(circle 420px at 1560px 600px, black 30%, transparent 100%); mask-image: radial-gradient(circle 420px at 1560px 600px, black 30%, transparent 100%); }
+.glow { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(244,132,93,0.26), rgba(244,132,93,0) 65%); }
+.pad { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(9,9,10,0.92) 0%, rgba(9,9,10,0.75) 55%, rgba(9,9,10,0) 72%); }
+.kick { position: absolute; font-family: var(--font-mono); font-weight: 500; font-size: 28px; letter-spacing: 0.2em; color: var(--mute); white-space: pre; display: flex; align-items: center; gap: 16px; }
+.kick i { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); display: block; }
+.hero { position: absolute; font-weight: 800; letter-spacing: -0.045em; line-height: 0.88; white-space: nowrap; color: var(--ink); }
+.quiet { position: absolute; font-weight: 500; letter-spacing: -0.02em; line-height: 1.05; white-space: nowrap; color: #e4e4e2; } /* v8-e: no grey words (ghost gate) */
+.ctr { text-align: center; }
+.fbr span { display: inline-block; margin-right: 0.2em; opacity: 0; transform: scale(var(--hf-word-scale, 1)); filter: blur(var(--hf-word-blur, 0px)); }
+.fbr span:last-child { margin-right: 0; }
+.acc { color: var(--accent); }
+.sweep { position: absolute; top: -40%; width: 380px; height: 180%; mix-blend-mode: screen;
+  background: linear-gradient(100deg, rgba(244,132,93,0) 0%, rgba(255,214,190,0.22) 48%, rgba(244,132,93,0) 100%); }
+.card3 { position: absolute; border-radius: 28px; background: linear-gradient(155deg, #1c1c20 0%, #0e0e10 65%, #0b0b0c 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.09), 0 50px 110px rgba(0,0,0,0.75); overflow: hidden; clip-path: inset(0 round 28px); }
+.reel { position: absolute; border-radius: 20px; background: linear-gradient(180deg, #26262a, #121214);
+  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.10), 0 26px 50px rgba(0,0,0,0.6); overflow: hidden; }
+.reel b { position: absolute; left: 14px; right: 50px; height: 9px; border-radius: 5px; background: rgba(255,255,255,0.13); }
+.reel u { position: absolute; right: 12px; width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,0.13); }
+.wbar { position: absolute; left: 0; top: 260px; width: 12px; height: 660px; background: var(--accent); }
+svg { overflow: visible; }
+.leak { position: absolute; inset: -16%; overflow: hidden; pointer-events: none; mix-blend-mode: screen; }
+.leak div { position: absolute; inset: -20%; }
+.leak .amb { background: radial-gradient(ellipse 52% 110% at 10% 58%, rgb(255 241 197 / 92%), transparent 45%), radial-gradient(ellipse 72% 120% at 24% 54%, rgb(255 126 57 / 78%), transparent 66%); filter: blur(2.8vmin); }
+.leak .red { background: radial-gradient(ellipse 58% 105% at 78% 34%, rgb(255 79 61 / 72%), rgb(255 44 92 / 28%) 48%, transparent 76%); filter: blur(4vmin); }
+.leak .gold { background: linear-gradient(104deg, transparent 24%, rgb(255 144 62 / 30%) 40%, rgb(255 247 205 / 72%) 51%, rgb(255 124 48 / 22%) 62%, transparent 78%); filter: blur(2vmin); }
+/* card stop: right column + band under the card; the score card itself (x<1236, y<712) is never covered */
+.gcard { position: absolute; inset: 0; pointer-events: none;
+  clip-path: polygon(1400px 292px, 1920px 292px, 1920px 930px, 480px 930px, 480px 712px, 1236px 712px, 1236px 480px, 1400px 480px); }
+.gcard .stage { perspective-origin: 78% 50%; }
+.cpad { position: absolute; left: 1240px; top: 292px; width: 680px; height: 640px;
+  background: radial-gradient(ellipse 62% 58% at 52% 50%, rgba(9,9,10,0.88) 0%, rgba(9,9,10,0.7) 55%, rgba(9,9,10,0) 100%); }
+.bpad { position: absolute; left: 480px; top: 712px; width: 1440px; height: 220px;
+  background: linear-gradient(180deg, rgba(9,9,10,0) 0%, rgba(9,9,10,0.72) 35%, rgba(9,9,10,0.72) 100%); }
+/* UI takeover that leaves the phone column (censor region) untouched */
+.gui { position: absolute; inset: 0; pointer-events: none;
+  clip-path: polygon(440px 250px, 1150px 250px, 1150px 290px, 1450px 290px, 1450px 250px, 1920px 250px, 1920px 930px, 440px 930px); }
+#dim.side { left: 430px; width: 1490px; }
+
+#dim { background: rgba(9,9,10,0.975); }
+
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute"><defs id="fxdefs"></defs></svg>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="71.833" data-width="1920" data-height="1080">
+      <video id="v" class="clip plate" src="assets/v5/b13.mp4" muted playsinline data-start="0" data-duration="71.833" data-track-index="0" style="z-index: 1"></video>
+      <div id="dimh" class="clip layer" data-start="0" data-duration="71.833" data-track-index="1" style="z-index: 2"><div id="dim"></div></div>
+<!--takeover-->
+      <!-- K0 orb tail "(Ben olsam) bu ürünü yarın test ederim." (audio-aligned v8; the first sentence is o2 PL) -->
+      <div id="k0" class="clip gfull ghost" data-start="0.000" data-duration="2.650" data-track-index="3" style="z-index: 5"><div class="wh"><div class="stage"><div class="cam"><div class="fly">
+        <div class="bgl" style="transform: translateZ(-400px)"></div>
+        <div class="glow" style="left: 1060px; top: 280px; width: 820px; height: 720px"></div>
+        <div class="hero3" id="k0fan" style="position: absolute; left: 1000px; top: 340px; width: 860px; height: 400px; transform-style: preserve-3d"><div style="position: absolute; left: 0px; top: 0px; width: 860px; height: 394px; border-radius: 26px; overflow: hidden; background: #0c0c0d url(assets/v9/asistan_karar.png) center / cover no-repeat; box-shadow: 0 0 0 2px rgba(245,245,244,0.18), 0 40px 90px rgba(0,0,0,0.7)"></div><div id="k0Hl" style="position: absolute; left: 20px; top: 296px; width: 560px; height: 46px; border-radius: 10px; box-shadow: inset 0 0 0 5px #f4845d; opacity: 0"></div><div class="quiet" style="position: absolute; left: 6px; top: 414px; font-size: 34px; white-space: nowrap">sesli asistanın ekranı</div></div>
+        <div class="kick" id="k0k" style="left: 170px; top: 340px"><i></i>KARAR</div>
+        <div class="quiet fbr" id="k0a" style="left: 170px; top: 400px; font-size: 64px"><span>Ben</span><span>olsam</span><span>bu</span><span>ürünü</span></div>
+        <div class="hero fbr" id="k0b" style="left: 160px; top: 500px; font-size: 150px"><span>yarın</span><span class="acc">test</span></div>
+        <div class="hero fbr" id="k0c" style="left: 160px; top: 660px; font-size: 150px"><span>ederim.</span></div>
+      </div></div></div></div></div>
+
+      <!-- K1 "İşte dediğim kritik nokta da burası" : focus reticle -->
+      <div id="k1" class="clip gfull ghost" data-start="1.720" data-duration="3.880" data-track-index="2" style="z-index: 5"><div class="wh"><div class="stage"><div class="cam"><div class="fly">
+        <div class="bgl" style="transform: translateZ(-400px)"></div>
+        <svg id="k1r" viewBox="0 0 600 600" style="position: absolute; left: 1000px; top: 290px; width: 640px; height: 640px">
+          <g fill="none" stroke="#f5f5f4" stroke-width="12" stroke-linecap="round">
+            <path class="k1c" d="M60 170 L60 60 L170 60" /><path class="k1c" d="M430 60 L540 60 L540 170" />
+            <path class="k1c" d="M540 430 L540 540 L430 540" /><path class="k1c" d="M170 540 L60 540 L60 430" />
+          </g>
+          <circle id="k1ring" cx="300" cy="300" r="120" fill="none" stroke="rgba(244,132,93,0.5)" stroke-width="6" />
+          <circle id="k1dot" cx="300" cy="300" r="34" fill="#f4845d" />
+        </svg>
+        <div class="quiet fbr" id="k1a" style="left: 170px; top: 360px; font-size: 64px"><span>İşte</span><span>dediğim</span></div>
+        <div class="hero fbr" id="k1b" style="left: 160px; top: 450px; font-size: 200px"><span class="acc">kritik</span></div>
+        <div class="hero fbr" id="k1c" style="left: 160px; top: 630px; font-size: 200px"><span>nokta</span></div>
+        <div class="quiet fbr" id="k1d" style="left: 170px; top: 820px; font-size: 64px"><span>da</span><span>burası</span></div>
+      </div></div></div></div></div>
+
+      <!-- K2 "Bize sadece ürünü vermedi. Ürünü nasıl anlatacağımızı, insanların karşısına nasıl çıkaracağımızı" : box opens, speech bubbles go out -->
+      <div id="k2" class="clip gfull" data-start="4.720" data-duration="6.780" data-track-index="3" style="z-index: 5"><div class="wh"><div class="stage"><div class="cam"><div class="fly">
+        <div class="bgl" style="transform: translateZ(-400px)"></div>
+        <div class="glow" style="left: 200px; top: 380px; width: 700px; height: 560px"></div>
+        <div id="k2box" class="hero3" style="position: absolute; left: 200px; top: 320px; width: 760px; height: 560px"><div class="k2c" style="position: absolute; left: -20px; top: 60px; width: 270px; height: 480px; border-radius: 22px; background: #111 url(assets/v8/st_n6.jpg) center/cover; transform: rotate(-8deg); box-shadow: inset 0 0 0 2px rgba(255,255,255,0.14), 0 30px 70px rgba(0,0,0,0.7)"></div><div class="k2c" style="position: absolute; left: 200px; top: 0px; width: 270px; height: 480px; border-radius: 22px; background: #111 url(assets/v8/st12.jpg) center/cover; transform: rotate(0deg); box-shadow: inset 0 0 0 2px rgba(255,255,255,0.14), 0 30px 70px rgba(0,0,0,0.7)"></div><div class="k2c" style="position: absolute; left: 420px; top: 60px; width: 270px; height: 480px; border-radius: 22px; background: #111 url(assets/v8/st_n5.jpg) center/cover; transform: rotate(8deg); box-shadow: inset 0 0 0 2px rgba(255,255,255,0.14), 0 30px 70px rgba(0,0,0,0.7)"></div></div>
+        <div id="k2bubs" style="position: absolute; left: 0; top: 0; width: 1920px; height: 1080px"></div>
+        <div class="quiet fbr" id="k2a" style="left: 980px; top: 340px; font-size: 64px"><span>Bize</span><span>sadece</span></div>
+        <div class="hero fbr" id="k2b" style="left: 970px; top: 430px; font-size: 128px"><span>ürünü</span><span class="acc">vermedi.</span></div>
+        <div class="hero fbr" id="k2c" style="left: 970px; top: 430px; font-size: 104px"><span>Ürünü</span><span class="acc">nasıl</span></div>
+        <div class="hero fbr" id="k2d" style="left: 970px; top: 540px; font-size: 104px"><span>anlatacağımızı,</span></div>
+        <div class="quiet fbr" id="k2e" style="left: 980px; top: 700px; font-size: 60px"><span>insanların</span><span>karşısına</span></div>
+        <div class="hero fbr" id="k2f" style="left: 970px; top: 776px; font-size: 88px"><span class="acc">nasıl</span><span>çıkaracağımızı</span></div>
+      </div></div></div></div></div>
+
+      <!-- K3 "Ayrıca videosu da yapay zekâ ile kolayca üretilebilir ... bizim istediğimiz bir kriterin içinde" : pixels assemble a player, criterion ticks -->
+      <div id="k3" class="clip gfull ghost" data-start="10.620" data-duration="5.730" data-track-index="2" style="z-index: 5"><div class="wh"><div class="stage"><div class="cam"><div class="fly">
+        <div class="bgl" style="transform: translateZ(-400px)"></div>
+        <div class="hero3" id="k3px" style="position: absolute; left: 1010px; top: 330px; width: 800px; height: 450px; transform-style: preserve-3d"></div>
+        <svg id="k3play" viewBox="0 0 120 120" style="position: absolute; left: 1320px; top: 465px; width: 180px; height: 180px"><circle cx="60" cy="60" r="56" fill="rgba(9,9,10,0.6)" /><path d="M46 34 L88 60 L46 86 Z" fill="#f5f5f4" /></svg>
+        <div class="card3" id="k3crit" style="left: 1010px; top: 810px; width: 800px; height: 100px; border-radius: 22px">
+          <svg viewBox="0 0 80 80" style="position: absolute; left: 22px; top: 12px; width: 76px; height: 76px"><rect x="6" y="6" width="68" height="68" rx="16" fill="none" stroke="#f4845d" stroke-width="7" /><path id="k3tick" d="M20 42 L35 57 L62 26" fill="none" stroke="#f4845d" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="70" stroke-dashoffset="70" /></svg>
+          <div style="position: absolute; left: 120px; top: 22px; font-weight: 700; font-size: 50px; letter-spacing: -0.02em; color: #f5f5f4">kriterin içinde</div>
+        </div>
+        <div class="quiet fbr" id="k3a" style="left: 170px; top: 350px; font-size: 64px"><span>Ayrıca</span><span>videosu</span><span>da</span></div>
+        <div class="hero fbr" id="k3b" style="left: 160px; top: 440px; font-size: 150px"><span class="acc">yapay</span><span class="acc">zekâ</span></div>
+        <div class="hero fbr" id="k3c" style="left: 160px; top: 590px; font-size: 104px"><span>ile</span><span>kolayca</span></div>
+        <div class="hero fbr" id="k3d" style="left: 160px; top: 700px; font-size: 104px"><span>üretilebilir</span></div>
+      </div></div></div></div></div>
+
+      <!-- K4 "İşin özü bu arkadaşlar. Ben artık ürün aramayı bıraktım. Ürünler benim ayağıma geliyor" : magnet pulls product cards -->
+      <div id="k4" class="clip gfull ghost" data-start="15.470" data-duration="5.580" data-track-index="3" style="z-index: 5"><div class="wh"><div class="stage"><div class="cam"><div class="fly">
+        <div class="bgl" style="transform: translateZ(-400px)"></div>
+        <div class="glow" style="left: 220px; top: 380px; width: 640px; height: 560px"></div>
+        <svg id="k4mag" viewBox="0 0 420 460" style="position: absolute; left: 250px; top: 270px; width: 620px; height: 680px">
+          <path d="M60 40 L60 250 A150 150 0 0 0 360 250 L360 40 L270 40 L270 250 A60 60 0 0 1 150 250 L150 40 Z" fill="#f4845d" />
+          <rect x="60" y="40" width="90" height="70" fill="#f5f5f4" /><rect x="270" y="40" width="90" height="70" fill="#f5f5f4" />
+        </svg>
+        <svg viewBox="0 0 300 400" style="position: absolute; left: -40px; top: 400px; width: 300px; height: 400px"><g id="k4field" fill="none" stroke="rgba(244,132,93,0.5)" stroke-width="5" stroke-linecap="round"><path d="M290 80 C200 80 160 120 120 200" /><path d="M290 200 C220 200 180 210 120 260" /><path d="M290 320 C200 320 160 300 120 300" /></g></svg>
+        <div id="k4cards" style="position: absolute; left: 0; top: 0; width: 1920px; height: 1080px"></div>
+        <div class="quiet fbr" id="k4a" style="left: 1000px; top: 330px; font-size: 64px"><span>İşin</span><span>özü</span><span>bu</span><span>arkadaşlar.</span></div>
+        <div class="hero fbr" id="k4b" style="left: 990px; top: 430px; font-size: 110px"><span>ürün</span><span>aramayı</span></div>
+        <div class="hero fbr" id="k4c" style="left: 990px; top: 540px; font-size: 110px"><span class="acc">bıraktım.</span></div>
+        <div class="quiet fbr" id="k4d" style="left: 1000px; top: 690px; font-size: 64px"><span>Ürünler</span><span>benim</span></div>
+        <div class="hero fbr" id="k4e" style="left: 990px; top: 770px; font-size: 120px"><span class="acc">ayağıma</span><span>geliyor</span></div>
+      </div></div></div></div></div>
+
+      <!-- K5 "Bu sistem birebir danışmanlık öğrencilerimiz şu anda kullanıyor. Dışarıya henüz açmıyoruz." : the door is shut -->
+      <div id="k5" class="clip gfull ghost" data-start="20.170" data-duration="4.780" data-track-index="2" style="z-index: 5"><div class="wh"><div class="stage"><div class="cam"><div class="fly">
+        <div class="bgl" style="transform: translateZ(-400px)"></div>
+        <div class="hero3" id="k5frame" style="position: absolute; left: 1360px; top: 300px; width: 420px; height: 620px; transform-style: preserve-3d">
+          <div id="k5light" style="position: absolute; left: 0; top: 0; width: 420px; height: 620px; border-radius: 16px 16px 0 0; background: linear-gradient(180deg, #ffd9c2, #f4845d 60%, #c4532f)"></div>
+          <div id="k5door" style="position: absolute; left: 0; top: 0; width: 420px; height: 620px; border-radius: 16px 16px 0 0; background: linear-gradient(160deg, #26262b, #111113); box-shadow: inset 0 0 0 4px rgba(255,255,255,0.12); transform-origin: 0% 50%">
+            <div style="position: absolute; left: 40px; top: 50px; width: 340px; height: 230px; border-radius: 12px; box-shadow: inset 0 0 0 3px rgba(255,255,255,0.08)"></div>
+            <div style="position: absolute; left: 40px; top: 320px; width: 340px; height: 250px; border-radius: 12px; box-shadow: inset 0 0 0 3px rgba(255,255,255,0.08)"></div>
+            <div style="position: absolute; right: 36px; top: 300px; width: 22px; height: 64px; border-radius: 11px; background: #f5f5f4"></div>
+          </div>
+        </div>
+        <div class="quiet fbr" id="k5a" style="left: 170px; top: 340px; font-size: 64px"><span>Bu</span><span>sistem</span></div>
+        <div class="hero fbr" id="k5b" style="left: 164px; top: 430px; font-size: 84px"><span>birebir</span><span>danışmanlık</span></div>
+        <div class="quiet fbr" id="k5d" style="left: 170px; top: 540px; font-size: 60px"><span>öğrencilerimiz</span><span>şu</span><span>anda</span><span>kullanıyor.</span></div>
+        <div class="hero fbr" id="k5e" style="left: 156px; top: 640px; font-size: 120px"><span>Dışarıya</span><span>henüz</span></div><div class="hero fbr" id="k5f" style="left: 156px; top: 770px; font-size: 120px"><span class="acc">açmıyoruz.</span></div><!-- v9c: door covered "açmıyoruz" (V9B-DENETIM #15, 10:53) -> 2 lines, door moved right -->
+      </div></div></div></div></div>
+
+      <!-- K6 "Siz de yapay zekânın böyle geliştiği bir dönemde doğru sistemlerle e-ticarete başlamak" : rising curve -->
+      <div id="k6" class="clip gfull ghost" data-start="24.120" data-duration="6.430" data-track-index="3" style="z-index: 5"><div class="wh"><div class="stage"><div class="cam"><div class="fly">
+        <div class="bgl" style="transform: translateZ(-400px)"></div>
+        <svg id="k6c" viewBox="0 0 900 560" style="position: absolute; left: 900px; top: 330px; width: 900px; height: 560px">
+          <g stroke="rgba(245,245,244,0.12)" stroke-width="2"><line x1="40" y1="520" x2="880" y2="520" /><line x1="40" y1="380" x2="880" y2="380" /><line x1="40" y1="240" x2="880" y2="240" /><line x1="40" y1="100" x2="880" y2="100" /></g>
+          <path id="k6p" d="M40 510 C300 505 480 470 600 380 C700 300 780 170 860 40" fill="none" stroke="#f4845d" stroke-width="12" stroke-linecap="round" stroke-dasharray="1200" stroke-dashoffset="1200" />
+          <circle id="k6dot" cx="0" cy="0" r="22" fill="#f5f5f4" />
+        </svg>
+        <div class="quiet fbr" id="k6a" style="left: 170px; top: 340px; font-size: 60px"><span>Siz</span><span>de</span><span>yapay</span><span>zekânın</span></div>
+        <div class="quiet fbr" id="k6b" style="left: 170px; top: 414px; font-size: 60px"><span>böyle</span><span>geliştiği</span><span>bir</span><span>dönemde</span></div>
+        <div class="hero fbr" id="k6c1" style="left: 160px; top: 520px; font-size: 130px"><span>doğru</span></div>
+        <div class="hero fbr" id="k6c2" style="left: 160px; top: 640px; font-size: 130px"><span class="acc">sistemlerle</span></div>
+        <div class="quiet fbr" id="k6d" style="left: 170px; top: 800px; font-size: 64px"><span>e-ticarete</span><span>başlamak</span></div>
+      </div></div></div></div></div>
+
+      <!-- K7 "... birebir danışmanlık sürecine başlamak isterseniz açıklama ve sabitli yorumlarda detaylar olacaktır" : description + pinned comment -->
+      <div id="k7" class="clip gfull ghost" data-start="29.670" data-duration="7.580" data-track-index="2" style="z-index: 5"><div class="wh"><div class="stage"><div class="cam"><div class="fly">
+        <div class="bgl" style="transform: translateZ(-400px)"></div>
+        <div class="card3" id="k7desc" style="left: 1000px; top: 310px; width: 800px; height: 580px; border-radius: 26px">
+          <div style="position: absolute; left: 40px; top: 36px; font-family: var(--font-mono); font-size: 30px; letter-spacing: 0.14em; color: var(--mute)">AÇIKLAMA</div>
+          <div class="k7t" id="k7t1" style="position: absolute; left: 40px; top: 96px; font-weight: 700; font-size: 58px; letter-spacing: -0.02em; color: #f5f5f4">Birebir danışmanlık</div>
+          <div id="k7link" style="position: absolute; left: 40px; top: 186px; height: 64px; padding: 0 30px; border-radius: 32px; background: #f4845d; color: #141416; display: flex; align-items: center; font-weight: 700; font-size: 34px; white-space: nowrap">Detaylar burada ↓</div>
+        </div>
+        <div class="card3" id="k7pin" style="left: 1000px; top: 600px; width: 800px; height: 250px; border-radius: 24px; box-shadow: inset 0 0 0 3px rgba(244,132,93,0.75), 0 50px 110px rgba(0,0,0,0.75)">
+          <div style="position: absolute; left: 40px; top: 36px; font-family: var(--font-mono); font-size: 30px; letter-spacing: 0.14em; color: var(--accent)">SABİTLENMİŞ YORUM</div>
+          <div class="k7t" id="k7t2" style="position: absolute; left: 40px; top: 96px; font-weight: 700; font-size: 58px; letter-spacing: -0.02em; color: #f5f5f4">Tüm detaylar burada</div>
+        </div>
+        <svg id="k7tack" viewBox="0 0 120 160" style="position: absolute; left: 1690px; top: 540px; width: 120px; height: 160px">
+          <path d="M30 10 L90 10 L80 70 L100 90 L20 90 L40 70 Z" fill="#f4845d" /><line x1="60" y1="90" x2="60" y2="150" stroke="#f5f5f4" stroke-width="8" stroke-linecap="round" />
+        </svg>
+        <div class="quiet fbr" id="k7a" style="left: 170px; top: 340px; font-size: 56px"><span>derslere</span><span>bizzat</span><span>benim</span><span>girdiğim</span></div>
+        <div class="hero fbr" id="k7b" style="left: 164px; top: 424px; font-size: 84px"><span>birebir</span><span>danışmanlık</span></div>
+        <div class="quiet fbr" id="k7c" style="left: 170px; top: 540px; font-size: 56px"><span>sürecine</span><span>başlamak</span><span>isterseniz</span></div>
+        <div class="hero fbr" id="k7d" style="left: 160px; top: 630px; font-size: 130px"><span class="acc">açıklama</span></div>
+        <div class="hero fbr" id="k7e" style="left: 160px; top: 760px; font-size: 104px"><span>ve</span><span class="acc">sabitli</span><span>yorumlarda</span></div>
+      </div></div></div></div></div>
+
+      <!-- K8 "Gerçekten ertelemeyen, bahane üretmeyen, aksiyon almaya hazır ve belirli bir sermayesi olan tüm arkadaşları bekliyorum." : toggles switch on -->
+      <div id="k8" class="clip gfull ghost" data-start="36.370" data-duration="6.880" data-track-index="3" style="z-index: 5"><div class="wh"><div class="stage"><div class="cam"><div class="fly">
+        <div class="bgl" style="transform: translateZ(-400px)"></div>
+        <div class="hero3" id="k8list" style="position: absolute; left: 200px; top: 330px; width: 1100px; height: 560px; transform-style: preserve-3d"></div>
+        <div class="hero fbr" id="k8z" style="left: 1150px; top: 766px; font-size: 108px"><span class="acc">bekliyorum.</span></div>
+      </div></div></div></div></div>
+
+      <!-- K9 "Açıklamalardaki detayları kontrol edin, yazın, tanışalım, konuşalım ... sizi nereye taşıyabiliriz, nasıl bir sistem kurabiliriz." : DM thread + rising path -->
+      <div id="k9" class="clip gfull ghost" data-start="42.370" data-duration="7.880" data-track-index="2" style="z-index: 5"><div class="wh"><div class="stage"><div class="cam"><div class="fly">
+        <div class="bgl" style="transform: translateZ(-400px)"></div>
+        <svg id="k9path" viewBox="0 0 760 520" style="position: absolute; left: 1040px; top: 340px; width: 760px; height: 520px">
+          <path id="k9pp" d="M30 480 L210 400 L330 430 L520 250 L600 290 L730 60" fill="none" stroke="#f4845d" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1200" stroke-dashoffset="1200" />
+          <path id="k9ah" d="M690 70 L735 52 L728 102" fill="none" stroke="#f4845d" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <div id="k9chat" style="position: absolute; left: 1230px; top: 320px; width: 580px; height: 600px; transform-style: preserve-3d"></div>
+        <div class="quiet fbr" id="k9a" style="left: 170px; top: 340px; font-size: 56px"><span>Açıklamalardaki</span><span>detayları</span><span>kontrol</span><span>edin,</span></div>
+        <div class="hero fbr" id="k9b" style="left: 160px; top: 430px; font-size: 108px"><span>yazın,</span><span class="acc">tanışalım,</span></div>
+        <div class="hero fbr" id="k9c" style="left: 160px; top: 570px; font-size: 108px"><span>konuşalım</span></div>
+        <div class="quiet fbr" id="k9d" style="left: 170px; top: 730px; font-size: 60px"><span>sizi</span><span>nereye</span><span>taşıyabiliriz,</span></div>
+        <div class="quiet fbr" id="k9e" style="left: 170px; top: 810px; font-size: 60px"><span>nasıl</span><span>bir</span><span class="acc">sistem</span><span>kurabiliriz.</span></div>
+      </div></div></div></div></div>
+
+      <!-- K10 "bu videoya 500 beğeni gelirse ... web sitesini kendi yazılımımızla kurup, ... reklam kreatiflerini yapıp ürünü satmayı deneyeceğiz." -->
+      <div id="k10" class="clip gfull" data-start="49.370" data-duration="11.880" data-track-index="3" style="z-index: 5"><div class="wh"><div class="stage"><div class="cam"><div class="fly">
+        <div class="bgl" style="transform: translateZ(-400px)"></div>
+        <div class="glow" style="left: 160px; top: 320px; width: 760px; height: 620px"></div>
+        <div id="k10like" style="position: absolute; left: 0; top: 0; width: 1920px; height: 1080px">
+          <svg id="k10thumb" viewBox="0 0 300 300" style="position: absolute; left: 260px; top: 380px; width: 400px; height: 400px">
+            <path d="M40 140 L95 140 L95 270 L40 270 Z" fill="#f5f5f4" />
+            <path d="M110 140 L160 40 C185 40 195 60 190 90 L182 125 L250 125 C272 125 284 146 278 166 L254 248 C249 262 238 270 224 270 L110 270 Z" fill="#f4845d" />
+          </svg>
+          <div class="hero" id="k10n" style="left: 760px; top: 380px; font-size: 330px; font-variant-numeric: tabular-nums">0</div>
+          <div class="hero fbr" id="k10a" style="left: 776px; top: 690px; font-size: 104px"><span>beğeni</span><span class="acc">gelirse</span></div>
+          <div class="quiet fbr" id="k10a0" style="left: 780px; top: 330px; font-size: 56px"><span>Ayrıca</span><span>bu</span><span>videoya</span></div>
+        </div>
+        <div id="k10pipe" style="position: absolute; left: 0; top: 0; width: 1920px; height: 1080px">
+          <div class="card3 k10s" id="k10s1" style="left: 170px; top: 420px; width: 470px; height: 300px"><svg viewBox="0 0 470 300" style="position:absolute; inset:0; width:470px; height:300px"><path d="M115 70 L355 70 L380 130 L90 130 Z" fill="#f4845d" /><path d="M90 130 Q114 160 138 130 Q162 160 186 130 Q210 160 235 130 Q260 160 284 130 Q308 160 332 130 Q356 160 380 130" fill="#f4845d" /><rect x="110" y="150" width="250" height="110" rx="10" fill="#f5f5f4" /><rect x="205" y="185" width="60" height="75" rx="6" fill="#141416" /></svg></div>
+          <div class="card3 k10s" id="k10s2" style="left: 725px; top: 420px; width: 470px; height: 300px"><div style="position:absolute; left:60px; top:24px; width:120px; height:252px; border-radius:14px; overflow:hidden; box-shadow:0 14px 30px rgba(0,0,0,0.6); z-index:1"><img src="assets/v8/st12.jpg" style="width:100%; height:100%; object-fit:cover" /></div><div style="position:absolute; left:185px; top:14px; width:120px; height:272px; border-radius:14px; overflow:hidden; box-shadow:0 14px 30px rgba(0,0,0,0.6); z-index:2"><img src="assets/v8/st0.jpg" style="width:100%; height:100%; object-fit:cover" /></div><div style="position:absolute; left:310px; top:24px; width:120px; height:252px; border-radius:14px; overflow:hidden; box-shadow:0 14px 30px rgba(0,0,0,0.6); z-index:1"><img src="assets/v8/st_n1.jpg" style="width:100%; height:100%; object-fit:cover" /></div></div>
+          <div class="card3 k10s" id="k10s3" style="left: 1280px; top: 420px; width: 470px; height: 300px"><svg viewBox="0 0 470 300" style="position:absolute; inset:0; width:470px; height:300px"><path d="M140 110 L330 110 L310 250 L160 250 Z" fill="#f4845d" /><path d="M185 110 C185 50 285 50 285 110" fill="none" stroke="#f5f5f4" stroke-width="14" stroke-linecap="round" /></svg></div>
+          <svg viewBox="0 0 1920 1080" style="position: absolute; inset: 0; width: 1920px; height: 1080px"><g stroke="#f4845d" stroke-width="8" stroke-linecap="round" fill="none"><path class="k10ar" d="M650 570 L712 570 M696 554 L712 570 L696 586" /><path class="k10ar" d="M1205 570 L1267 570 M1251 554 L1267 570 L1251 586" /></g></svg>
+          <div class="hero fbr k10l" id="k10l1" style="left: 170px; top: 750px; font-size: 64px"><span>web</span><span>sitesini</span></div>
+          <div class="hero fbr k10l" id="k10l2" style="left: 725px; top: 750px; font-size: 64px"><span>reklam</span><span class="acc">kreatiflerini</span></div>
+          <div class="hero fbr k10l" id="k10l3" style="left: 1280px; top: 750px; font-size: 54px"><span>satmayı</span><span>deneyeceğiz.</span></div>
+          <div class="quiet fbr" id="k10k" style="left: 172px; top: 340px; font-size: 56px"><span>kendi</span><span>yazılımımızla</span></div>
+        </div>
+      </div></div></div></div></div>
+
+      <!-- K11 "Videoyu sonuna kadar izleyenler için açıklamalarda bir sürprizim olacak." : gift box opens -->
+      <div id="k11" class="clip gfull ghost" data-start="60.370" data-duration="4.080" data-track-index="2" style="z-index: 5"><div class="wh"><div class="stage"><div class="cam"><div class="fly">
+        <div class="bgl" style="transform: translateZ(-400px)"></div>
+        <svg id="k11g" viewBox="0 0 560 560" style="position: absolute; left: 1060px; top: 270px; width: 660px; height: 660px">
+          <g id="k11rays" stroke="#f4845d" stroke-width="10" stroke-linecap="round"></g>
+          <circle id="k11glow" cx="280" cy="250" r="160" fill="rgba(255,214,190,0.5)" />
+          <rect x="110" y="270" width="340" height="250" rx="16" fill="#1c1c20" stroke="rgba(245,245,244,0.3)" stroke-width="5" />
+          <rect x="250" y="270" width="60" height="250" fill="#f4845d" />
+          <g id="k11lid"><rect x="90" y="200" width="380" height="74" rx="14" fill="#26262b" stroke="rgba(245,245,244,0.3)" stroke-width="5" /><rect x="250" y="200" width="60" height="74" fill="#f4845d" />
+            <path d="M280 200 C230 130 170 150 200 190 Z M280 200 C330 130 390 150 360 190 Z" fill="none" stroke="#f4845d" stroke-width="12" stroke-linejoin="round" /></g>
+        </svg>
+        <div class="quiet fbr" id="k11a" style="left: 170px; top: 360px; font-size: 54px"><span>Videoyu</span><span>sonuna</span><span>kadar</span><span>izleyenler</span><span>için</span></div>
+        <div class="hero fbr" id="k11b" style="left: 160px; top: 450px; font-size: 88px"><span>açıklamalarda</span><span>bir</span></div>
+        <div class="hero fbr" id="k11c" style="left: 156px; top: 570px; font-size: 170px"><span class="acc">sürprizim</span></div>
+        <div class="quiet fbr" id="k11d" style="left: 170px; top: 800px; font-size: 64px"><span>olacak.</span></div>
+      </div></div></div></div></div>
+
+      <!-- K12 "Vakit ayırıp izleyen herkese teşekkür ediyorum. ... her şey de açıklamada. Görüşmek üzere" : sign-off -->
+      <div id="k12" class="clip gfull" data-start="63.570" data-duration="8.263" data-track-index="3" style="z-index: 5"><div class="wh"><div class="stage"><div class="cam"><div class="fly">
+        <div class="bgl" style="transform: translateZ(-400px)"></div>
+        <div class="glow" style="left: 360px; top: 300px; width: 1200px; height: 700px"></div>
+        <div id="k12img" style="position: absolute; left: 290px; top: 390px; width: 440px; height: 440px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #2a2a30, #0e0e10 72%); box-shadow: inset 0 0 0 3px rgba(244,132,93,0.55), 0 30px 80px rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center"><svg viewBox="0 0 24 24" width="230" height="230"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" fill="#f4845d"/></svg></div>
+        <svg id="k12ring" viewBox="0 0 640 640" style="position: absolute; left: 200px; top: 300px; width: 620px; height: 620px; opacity: 0.9"><circle cx="320" cy="320" r="290" fill="none" stroke="rgba(245,245,244,0.10)" stroke-width="22" /><path class="k12s" d="M335.2 30.4 A290 290 0 0 1 563.2 162.1" fill="none" stroke="#f4845d" stroke-width="22" stroke-linecap="round" /><path class="k12s" d="M578.4 188.3 A290 290 0 0 1 578.4 451.7" fill="none" stroke="#f4845d" stroke-width="22" stroke-linecap="round" /><path class="k12s" d="M563.2 477.9 A290 290 0 0 1 335.2 609.6" fill="none" stroke="#f4845d" stroke-width="22" stroke-linecap="round" /><path class="k12s" d="M304.8 609.6 A290 290 0 0 1 76.8 477.9" fill="none" stroke="#f4845d" stroke-width="22" stroke-linecap="round" /><path class="k12s" d="M61.6 451.7 A290 290 0 0 1 61.6 188.3" fill="none" stroke="#f4845d" stroke-width="22" stroke-linecap="round" /><path class="k12s" d="M76.8 162.1 A290 290 0 0 1 304.8 30.4" fill="none" stroke="#f4845d" stroke-width="22" stroke-linecap="round" /></svg>
+        <div class="quiet fbr ctr" id="k12a" style="left: 840px; width: 1040px; top: 330px; font-size: 60px"><span>Vakit</span><span>ayırıp</span><span>izleyen</span><span>herkese</span></div>
+        <div class="hero fbr ctr" id="k12b" style="left: 840px; width: 1040px; top: 430px; font-size: 190px"><span class="acc">teşekkür</span></div>
+        <div class="hero fbr ctr" id="k12c" style="left: 840px; width: 1040px; top: 650px; font-size: 90px"><span>ediyorum.</span></div>
+        <div class="quiet fbr ctr" id="k12d" style="left: 840px; width: 1040px; top: 330px; font-size: 64px"><span>bana</span><span>ulaşabileceğiniz</span><span>her</span><span>şey</span><span>de</span></div>
+        <div class="hero fbr ctr" id="k12e" style="left: 840px; width: 1040px; top: 430px; font-size: 150px"><span class="acc">açıklamada.</span></div>
+        <svg id="k12arr" viewBox="0 0 120 200" style="position: absolute; left: 1300px; top: 660px; width: 120px; height: 200px"><path d="M60 10 L60 170 M18 128 L60 172 L102 128" fill="none" stroke="#f5f5f4" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        <div class="hero fbr ctr" id="k12f" style="left: 840px; width: 1040px; top: 400px; font-size: 130px"><span>Görüşmek</span><span class="acc">üzere</span></div>
+        <div class="hero fbr ctr" id="k12g" style="left: 840px; width: 1040px; top: 660px; font-size: 84px"><span>Allah'a</span><span>emanet</span><span>olun.</span></div>
+      </div></div></div></div></div>
+
+      <div id="wbar" class="wbar" style="z-index: 7; opacity: 0"></div>
+
+
+
+      <div id="cmC" style="position: absolute; left: 1460px; top: 0px; width: 460px; height: 245px; background: #09090a; z-index: 29"></div><div id="cmL" style="position: absolute; left: 0px; top: 930px; width: 960px; height: 150px; background: #09090a; z-index: 29"></div><div id="cmR" style="position: absolute; left: 960px; top: 930px; width: 960px; height: 150px; background: #09090a; z-index: 29"></div>
+      <video id="bal" class="clip plate balloon" src="assets/v5/b13.mp4" muted playsinline data-start="0" data-duration="71.833" data-track-index="9" style="z-index: 30"></video>
+    </div>
+    <script>
+      (function () {
+        const F0 = 628.1000, DUR = 71.8333; window.__F0 = F0;
+// shared helpers; expects F0 (block start in final seconds) and DUR
+window.__timelines = window.__timelines || {};
+const tl = gsap.timeline({ paused: true });
+const L = (f) => +(f - F0).toFixed(3);
+const NS = "http://www.w3.org/2000/svg";
+const $ = (s) => document.querySelector(s);
+const mk = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+const SFX = [];
+const sfx = (f, name, db) => SFX.push([+(f).toFixed(3), name, db]);
+
+function resolveIn(sel, at, d = 0.4) {
+  // v8 (V7-INCELEME S1/S8): no faint pre-text and no blur. A word is invisible until it is spoken, then it is in within 0.15 s
+  // v8-e (ghost gate): the word is 0 until spoken, then 1 on the next frame (no faint in-between frame); only the scale settles
+  tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.01, ease: "none" }, at);
+  tl.fromTo(sel, { "--hf-word-scale": 1.06, "--hf-word-blur": "0px" }, { "--hf-word-scale": 1, duration: 0.15, ease: "power2.out" }, at);
+}
+// times are FINAL seconds
+function wordsIn(sel, times, d = 0.38) { times.forEach((t, i) => resolveIn(sel + " span:nth-child(" + (i + 1) + ")", L(t), d)); }
+function scramble(el, text, at, dur) {
+  const glyphs = "ABCDEFGHIJKLMNOPRSTUVYZ0123456789#%+<>";
+  let s = 0x27c0ffee; const frames = Math.max(2, Math.round(dur * 30)); const chars = Array.from(text);
+  for (let f = 0; f <= frames; f++) {
+    const lock = (f / frames) * chars.length;
+    const row = chars.map((c, i) => { if (c === " " || i < lock) return c; s = (Math.imul(1664525, s) + 1013904223) >>> 0; return glyphs.charAt(s % glyphs.length); }).join("");
+    tl.set(el, { textContent: row }, at + f / 30);
+  }
+}
+// registry organic-light-leak-overlay recipe (local seconds)
+function leak(id, t0, D) {
+  const Lk = "#" + id;
+  gsap.set(Lk, { opacity: 0 });
+  tl.fromTo(Lk, { opacity: 0 }, { opacity: 0.36, duration: D * 0.24, ease: "sine.out" }, t0 + D * 0.08);
+  tl.to(Lk, { opacity: 0.16, duration: D * 0.2, ease: "sine.inOut" }, t0 + D * 0.42);
+  tl.to(Lk, { opacity: 0, duration: D * 0.26, ease: "sine.in" }, t0 + D * 0.68);
+  tl.fromTo(Lk + " .amb", { xPercent: -20, scale: 0.92, rotation: -4 }, { xPercent: 18, scale: 1.1, rotation: 2, duration: D, ease: "sine.inOut" }, t0);
+  tl.fromTo(Lk + " .red", { xPercent: 20, yPercent: -8, scale: 1.08 }, { xPercent: -16, yPercent: 8, scale: 0.94, duration: D, ease: "sine.inOut" }, t0);
+  tl.fromTo(Lk + " .gold", { xPercent: -28, rotation: -6 }, { xPercent: 24, rotation: 4, duration: D, ease: "sine.inOut" }, t0);
+}
+// registry light-sweep-pass idea: one band crosses once (local seconds)
+function band(sel, at, from, to, d = 0.6) {
+  gsap.set(sel, { x: from, opacity: 0 });
+  tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.08, ease: "none" }, at);
+  tl.fromTo(sel, { x: from }, { x: to, duration: d, ease: "power2.inOut" }, at);
+  tl.to(sel, { opacity: 0, duration: 0.08, ease: "none" }, at + d - 0.08);
+}
+function dimIn(t, d = 0.35) { gsap.set("#dim", { opacity: 0 }); tl.fromTo("#dim", { opacity: 0 }, { opacity: 1, duration: d, ease: "power2.out" }, t); }
+function dimOut(t, d = 0.35) { tl.to("#dim", { opacity: 0, duration: d, ease: "power2.inOut" }, t); }
+
+// ---- scene machinery (local seconds) ----
+const defs = document.getElementById("fxdefs");
+const blurP = {};
+function scene(id) {
+  const f = mk("filter", { id: "bl_" + id, x: "-10%", y: "0%", width: "120%", height: "100%" }, defs);
+  const n = mk("feGaussianBlur", { in: "SourceGraphic", stdDeviation: "0 0" }, f);
+  blurP[id] = { p: { v: 0 }, n: n };
+  document.querySelector("#" + id + " .wh").style.filter = "url(#bl_" + id + ")";
+  gsap.set("#" + id, { opacity: 0 });
+}
+// v6.1: short whip (0.32 s) so a text-less transition frame never lasts more than 0.2 s
+const WH = 0.32;
+function blurEnv(id, t) {
+  const b = blurP[id]; const w = () => b.n.setAttribute("stdDeviation", b.p.v.toFixed(2) + " 0");
+  tl.to(b.p, { v: 14, duration: WH / 2, ease: "power3.in", onUpdate: w }, t);
+  tl.to(b.p, { v: 0, duration: WH / 2, ease: "power3.out", onUpdate: w }, t + WH / 2);
+}
+function wbar(t) {
+  if (!document.getElementById("wbar")) return;
+  gsap.set("#wbar", { opacity: 0, x: -40 });
+  tl.fromTo("#wbar", { x: -40, opacity: 1 }, { x: 1940, opacity: 1, duration: 0.3, ease: "power3.out", immediateRender: false }, t);
+  tl.set("#wbar", { opacity: 0 }, t + 0.31);
+}
+// text-bearing elements of a scene (v6: text never travels across the frame edge)
+function textsOf(id) {
+  const out = [];
+  document.querySelectorAll("#" + id + " *").forEach((el) => {
+    if (el.closest("svg") && el.tagName !== "text") return;
+    for (const n of el.childNodes) if (n.nodeType === 3 && n.textContent.trim()) { out.push(el); break; }
+  });
+  return out;
+}
+// v8 (V7-INCELEME S2/S5): a scene change takes at most 0.15 s. The outgoing scene's words vanish on the cut frame
+// (no text crossfade); the incoming scene is fully built from its first frame and only settles with a short camera move.
+function sceneIn(id, t, kind) {
+  const S = "#" + id;
+  tl.fromTo(S, { opacity: 0 }, { opacity: 1, duration: 0.01, ease: "none" }, t); // v8.1 clean cut: the new scene is whole on its first frame, the move below gives the energy
+  const m = { whip: [{ x: 140 }, { x: 0 }], wipe: [{ x: -120 }, { x: 0 }], fly: [{ z: -320 }, { z: 0 }], pop: [{ z: -200 }, { z: 0 }], rise: [{ y: 90 }, { y: 0 }], flip: [{ rotationY: -14 }, { rotationY: 0 }], sink: [{ y: -90 }, { y: 0 }] }[kind];
+  if (m) tl.fromTo(S + " .fly", m[0], Object.assign({ duration: 0.4, ease: "expo.out", immediateRender: false }, m[1]), t);
+}
+function sceneOut(id, t, kind) {
+  const S = "#" + id;
+  const T = textsOf(id); if (T.length) tl.set(T, { visibility: "hidden" }, t);
+  tl.to(S, { opacity: 0, duration: 0.01, ease: "none" }, t); // v8.1 no cross-fade between scenes
+}
+function drift(id, t0, t1, a, b) {
+  tl.fromTo("#" + id + " .cam", a, Object.assign({ duration: Math.max(0.2, t1 - t0), ease: "sine.inOut" }, b), t0);
+}
+
+// lucide v1.8.0 icons (ISC license)
+const IK = {};
+IK["hand"] = "<path d=\"M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2\"/><path d=\"M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2\"/><path d=\"M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8\"/><path d=\"M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15\"/>";
+IK["pointer"] = "<path d=\"M22 14a8 8 0 0 1-8 8\"/><path d=\"M18 11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2\"/><path d=\"M14 10V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1\"/><path d=\"M10 9.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10\"/><path d=\"M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15\"/>";
+IK["smartphone"] = "<rect width=\"14\" height=\"20\" x=\"5\" y=\"2\" rx=\"2\" ry=\"2\"/><path d=\"M12 18h.01\"/>";
+IK["laptop"] = "<path d=\"M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z\"/><path d=\"M20.054 15.987H3.946\"/>";
+IK["wifi"] = "<path d=\"M12 20h.01\"/><path d=\"M2 8.82a15 15 0 0 1 20 0\"/><path d=\"M5 12.859a10 10 0 0 1 14 0\"/><path d=\"M8.5 16.429a5 5 0 0 1 7 0\"/>";
+IK["cable"] = "<path d=\"M17 19a1 1 0 0 1-1-1v-2a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2a1 1 0 0 1-1 1z\"/><path d=\"M17 21v-2\"/><path d=\"M19 14V6.5a1 1 0 0 0-7 0v11a1 1 0 0 1-7 0V10\"/><path d=\"M21 21v-2\"/><path d=\"M3 5V3\"/><path d=\"M4 10a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2a2 2 0 0 1-2 2z\"/><path d=\"M7 5V3\"/>";
+IK["usb"] = "<circle cx=\"10\" cy=\"7\" r=\"1\"/><circle cx=\"4\" cy=\"20\" r=\"1\"/><path d=\"M4.7 19.3 19 5\"/><path d=\"m21 3-3 1 2 2Z\"/><path d=\"M9.26 7.68 5 12l2 5\"/><path d=\"m10 14 5 2 3.5-3.5\"/><path d=\"m18 12 1-1 1 1-1 1Z\"/>";
+IK["bookmark"] = "<path d=\"M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z\"/>";
+IK["user-plus"] = "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><line x1=\"19\" x2=\"19\" y1=\"8\" y2=\"14\"/><line x1=\"22\" x2=\"16\" y1=\"11\" y2=\"11\"/>";
+IK["message-circle"] = "<path d=\"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\"/>";
+IK["link"] = "<path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\"/><path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\"/>";
+IK["heart"] = "<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\"/>";
+IK["eye"] = "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>";
+IK["crosshair"] = "<circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"22\" x2=\"18\" y1=\"12\" y2=\"12\"/><line x1=\"6\" x2=\"2\" y1=\"12\" y2=\"12\"/><line x1=\"12\" x2=\"12\" y1=\"6\" y2=\"2\"/><line x1=\"12\" x2=\"12\" y1=\"22\" y2=\"18\"/>";
+IK["settings"] = "<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>";
+IK["bot"] = "<path d=\"M12 8V4H8\"/><rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\"/><path d=\"M2 14h2\"/><path d=\"M20 14h2\"/><path d=\"M15 13v2\"/><path d=\"M9 13v2\"/>";
+IK["radar"] = "<path d=\"M19.07 4.93A10 10 0 0 0 6.99 3.34\"/><path d=\"M4 6h.01\"/><path d=\"M2.29 9.62A10 10 0 1 0 21.31 8.35\"/><path d=\"M16.24 7.76A6 6 0 1 0 8.23 16.67\"/><path d=\"M12 18h.01\"/><path d=\"M17.99 11.66A6 6 0 0 1 15.77 16.67\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"m13.41 10.59 5.66-5.66\"/>";
+IK["lock"] = "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>";
+IK["timer"] = "<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\"/><line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\"/><circle cx=\"12\" cy=\"14\" r=\"8\"/>";
+IK["tag"] = "<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>";
+IK["camera"] = "<path d=\"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z\"/><circle cx=\"12\" cy=\"13\" r=\"3\"/>";
+IK["ban"] = "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M4.929 4.929 19.07 19.071\"/>";
+IK["play"] = "<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/>";
+IK["repeat"] = "<path d=\"m17 2 4 4-4 4\"/><path d=\"M3 11v-1a4 4 0 0 1 4-4h14\"/><path d=\"m7 22-4-4 4-4\"/><path d=\"M21 13v1a4 4 0 0 1-4 4H3\"/>";
+IK["store"] = "<path d=\"M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5\"/><path d=\"M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244\"/><path d=\"M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05\"/>";
+IK["shopping-bag"] = "<path d=\"M16 10a4 4 0 0 1-8 0\"/><path d=\"M3.103 6.034h17.794\"/><path d=\"M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z\"/>";
+IK["film"] = "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M7 3v18\"/><path d=\"M3 7.5h4\"/><path d=\"M3 12h18\"/><path d=\"M3 16.5h4\"/><path d=\"M17 3v18\"/><path d=\"M17 7.5h4\"/><path d=\"M17 16.5h4\"/>";
+IK["scan-eye"] = "<path d=\"M3 7V5a2 2 0 0 1 2-2h2\"/><path d=\"M17 3h2a2 2 0 0 1 2 2v2\"/><path d=\"M21 17v2a2 2 0 0 1-2 2h-2\"/><path d=\"M7 21H5a2 2 0 0 1-2-2v-2\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/><path d=\"M18.944 12.33a1 1 0 0 0 0-.66 7.5 7.5 0 0 0-13.888 0 1 1 0 0 0 0 .66 7.5 7.5 0 0 0 13.888 0\"/>";
+IK["user"] = "<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/>";
+IK["grid-3x3"] = "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M3 15h18\"/><path d=\"M9 3v18\"/><path d=\"M15 3v18\"/>";
+IK["monitor-smartphone"] = "<path d=\"M18 8V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h8\"/><path d=\"M10 19v-3.96 3.15\"/><path d=\"M7 19h5\"/><rect width=\"6\" height=\"10\" x=\"16\" y=\"12\" rx=\"2\"/>";
+IK["refresh-cw"] = "<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/>";
+IK["check"] = "<path d=\"M20 6 9 17l-5-5\"/>";
+IK["x"] = "<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>";
+IK["gift"] = "<rect x=\"3\" y=\"8\" width=\"18\" height=\"4\" rx=\"1\"/><path d=\"M12 8v13\"/><path d=\"M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7\"/><path d=\"M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5\"/>";
+IK["instagram"] = "<rect width=\"20\" height=\"20\" x=\"2\" y=\"2\" rx=\"5\" ry=\"5\"/><path d=\"M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z\"/><path d=\"M17.5 6.5h.01\"/>";
+IK["tiktok"] = "<path d=\"M15 3v11.5a4.5 4.5 0 1 1-4.5-4.5\"/><path d=\"M15 3c.6 2.6 2.6 4.6 5.5 4.8\"/>";
+IK["globe"] = "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>";
+IK["graduation-cap"] = "<path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/><path d=\"M22 10v6\"/><path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/>";
+IK["align-left"] = "<path d=\"M15 12H3\"/><path d=\"M17 18H3\"/><path d=\"M21 6H3\"/>";
+IK["pin"] = "<path d=\"M12 17v5\"/><path d=\"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\"/>";
+IK["megaphone"] = "<path d=\"m3 11 18-5v12L3 14v-3z\"/><path d=\"M11.6 16.8a3 3 0 1 1-5.8-1.6\"/>";
+IK["umbrella"] = "<path d=\"M22 12a10.06 10.06 1 0 0-20 0Z\"/><path d=\"M12 12v8a2 2 0 0 0 4 0\"/><path d=\"M12 2v1\"/>";
+function ikon(name, size, color, sw, extra) { return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="' + (color || "currentColor") + '" stroke-width="' + (sw || 1.6) + '" stroke-linecap="round" stroke-linejoin="round"' + (extra || "") + '>' + IK[name] + '</svg>'; }
+
+document.querySelectorAll("[data-ik]").forEach((e) => { e.innerHTML = ikon(e.dataset.ik, +e.dataset.s, "currentColor", +(e.dataset.w || 1.6)); });
+["k1","k2","k3","k4","k5","k6","k7","k8","k9","k10","k11","k12"].forEach(scene);
+gsap.set("#dim", { opacity: 1 }); tl.set("#dim", { opacity: 1 }, 0);
+scene("k0");
+sceneIn("k0", 0, "cut");
+drift("k0", 0, L(629.95), { rotationY: -5, z: -20 }, { rotationY: 3, z: 30 });
+tl.fromTo("#k0k", { opacity: 0 }, { opacity: 1, duration: 0.15 }, 0);
+wordsIn("#k0a", [628.10, 628.10, 628.46, 628.62], 0.15); wordsIn("#k0b", [628.90, 629.15], 0.2); wordsIn("#k0c", [629.40], 0.2);
+tl.to("#k0Hl", { opacity: 1, duration: 0.15 }, L(628.46));  // v9c: "bu ürünü" = assistant line, not a reel
+gsap.set("#k0fan", { rotationY: -6 });
+tl.fromTo("#k0fan", { rotationY: -6 }, { rotationY: 4, duration: 1.9, ease: "sine.inOut", immediateRender: false }, 0);
+sceneOut("k0", L(629.9), "fly");
+sfx(628.9, "pop", -31);
+
+// K1 reticle
+sceneIn("k1", L(630.0), "fly");
+drift("k1", L(630.0), L(632.8), { rotationY: -8 }, { rotationY: 6 });
+tl.fromTo(".k1c", { scale: 1.3, svgOrigin: "300 300" }, { scale: 1, svgOrigin: "300 300", duration: 0.6, ease: "expo.out", immediateRender: false }, L(630.24));
+tl.fromTo("#k1ring", { attr: { r: 40 }, opacity: 1 }, { attr: { r: 260 }, opacity: 0, duration: 0.7, ease: "power2.out" }, L(631.04));
+tl.fromTo("#k1dot", { scale: 1, svgOrigin: "300 300" }, { scale: 1.5, svgOrigin: "300 300", duration: 0.18, yoyo: true, repeat: 1, ease: "power2.out" }, L(631.04));
+wordsIn("#k1a", [630.06, 630.58]); wordsIn("#k1b", [631.10], 0.36); wordsIn("#k1c", [631.50], 0.36); wordsIn("#k1d", [631.62, 631.86]);
+sfx(630.0, "whoosh", -30); sfx(631.04, "impact-bass-1@1.85:0.27", -31);
+
+// K2 box -> bubbles
+sceneOut("k1", L(632.85), "whip"); sceneIn("k2", L(632.85), "whip");
+drift("k2", L(632.85), L(638.75), { rotationY: 8, rotationX: 4 }, { rotationY: -6, rotationX: 0 });
+tl.fromTo("#k2box", { y: 60, rotationX: -20 }, { y: 0, rotationX: 0, duration: 0.5, ease: "expo.out", immediateRender: false }, L(632.85));
+wordsIn("#k2a", [632.94, 633.24]); wordsIn("#k2b", [633.66, 633.96], 0.34);
+tl.to("#k2b", { opacity: 0, y: -30, duration: 0.15, ease: "power2.in" }, L(634.3));
+tl.to("#k2box .k2c:nth-child(2)", { boxShadow: "inset 0 0 0 5px #f4845d, 0 30px 70px rgba(0,0,0,0.7)", scale: 1.06, duration: 0.2 }, L(634.48));
+const bubs = document.getElementById("k2bubs");
+const BP = [[560, 400, 634.72], [170, 280, 635.9], [430, 250, 636.4], [690, 290, 636.82]];
+BP.forEach(([x, y, t], i) => {
+  const b = document.createElementNS(NS, "svg"); b.setAttribute("viewBox", "0 0 220 170");
+  b.style.cssText = "position:absolute; left:440px; top:520px; width:220px; height:170px";
+  b.innerHTML = `<path d="M20 20 H200 V120 H90 L50 158 L56 120 H20 Z" fill="${i === 0 ? "#f4845d" : "#f5f5f4"}" /><g fill="${i === 0 ? "#09090a" : "#3a3a3e"}"><circle cx="70" cy="70" r="11" /><circle cx="110" cy="70" r="11" /><circle cx="150" cy="70" r="11" /></g>`;
+  bubs.appendChild(b); gsap.set(b, { opacity: 0 });
+  tl.fromTo(b, { opacity: 0, x: 0, y: 40, scale: 0.3 }, { opacity: 1, x: x - 440, y: y - 520, scale: i === 0 ? 1.15 : 0.9, duration: 0.55, ease: "back.out(1.5)" }, L(t));
+});
+wordsIn("#k2c", [634.52, 634.78], 0.34); wordsIn("#k2d", [635.04], 0.36);
+wordsIn("#k2e", [635.98, 636.48]); wordsIn("#k2f", [636.90, 637.04], 0.34);
+sfx(632.85, "whoosh-short", -28); sfx(634.48, "pop", -30); sfx(635.9, "click-soft", -32); sfx(636.4, "click-soft", -32); sfx(636.82, "click-soft", -32);
+
+// K3 pixels -> player, criterion tick
+const px = document.getElementById("k3px");
+let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+for (let r = 0; r < 9; r++) for (let c = 0; c < 16; c++) {
+  const d = document.createElement("div"); d.className = "k3q";
+  const warm = (c + r) % 5 === 0;
+  const k = Math.min(2, Math.floor((c * 50) / 267)), sx = c * 50 - k * 267;
+  d.style.cssText = `position:absolute; left:${c * 50}px; top:${r * 50}px; width:50px; height:50px; background-image:url(assets/v8/st${[5, 11, 17][k]}.jpg); background-size:267px 570px; background-position:-${sx}px -${r * 50 + 60}px`; // v8: tiles of three real reel frames
+  px.appendChild(d);
+  const x0 = (rnd() - 0.5) * 700, y0 = (rnd() - 0.5) * 380, z0 = -500 * rnd(), r0 = (rnd() - 0.5) * 120;
+  gsap.set(d, { x: x0, y: y0, z: z0, rotation: r0 });
+  tl.fromTo(d, { x: x0, y: y0, z: z0, rotation: r0 }, { x: 0, y: 0, z: 0, rotation: 0, duration: 0.9, ease: "expo.out", immediateRender: false }, L(639.72) + rnd() * 0.8);
+}
+gsap.set("#k3px", { rotationY: -16, rotationX: 6 });
+sceneOut("k2", L(638.8), "fly"); sceneIn("k3", L(638.85), "fly");
+drift("k3", L(638.85), L(643.55), { rotationY: -6 }, { rotationY: 6 });
+gsap.set("#k3play", { opacity: 0, z: 60 }); gsap.set("#k3crit", { opacity: 0 });
+tl.fromTo("#k3play", { opacity: 0, scale: 0.3, transformOrigin: "50% 50%" }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2)" }, L(640.76));
+tl.fromTo("#k3crit", { opacity: 0, y: 80 }, { opacity: 1, y: 0, duration: 0.45, ease: "expo.out" }, L(642.15));
+tl.fromTo("#k3tick", { strokeDashoffset: 70 }, { strokeDashoffset: 0, duration: 0.3, ease: "power2.out" }, L(642.55));
+wordsIn("#k3a", [638.96, 639.34, 639.70]); wordsIn("#k3b", [639.78, 640.04], 0.34); wordsIn("#k3c", [640.28, 640.42]); wordsIn("#k3d", [640.80], 0.36);
+sfx(638.85, "whoosh", -30); sfx(639.75, "glitch-1", -34); sfx(640.76, "pop", -30); sfx(642.55, "ping", -31);
+
+// K4 magnet
+sceneOut("k3", L(643.6), "wipe"); sceneIn("k4", L(643.6), "wipe");
+drift("k4", L(643.6), L(648.25), { rotationY: 8 }, { rotationY: -5 });
+gsap.set("#k4mag", { rotation: -90 });
+tl.fromTo("#k4mag", { y: 60 }, { y: 0, duration: 0.5, ease: "expo.out", immediateRender: false }, L(643.6));
+tl.fromTo("#k4field path", { opacity: 0.2 }, { opacity: 1, duration: 0.3, yoyo: true, repeat: 5, ease: "sine.inOut" }, L(646.2));
+const kc = document.getElementById("k4cards");
+[[90, 400], [130, 560], [90, 720]].forEach(([x, y], i) => {
+  const d = document.createElement("div"); d.className = "reel";
+  d.style.cssText = `left:${x}px; top:${y}px; width:110px; height:150px; border-radius:14px; overflow:hidden`;
+  d.innerHTML = `<img src="assets/v8/st${[2, 13, 20][i]}.jpg" style="width:100%; height:100%; object-fit:cover" />`;
+  kc.appendChild(d); gsap.set(d, { opacity: 0 });
+  tl.fromTo(d, { opacity: 0, x: -420, rotation: -30 }, { opacity: 1, x: 0, rotation: 0, duration: 0.45, ease: "back.out(1.3)" }, L(646.32 + i * 0.22));
+});
+gsap.set("#k4cards", { x: 0 });
+wordsIn("#k4a", [643.84, 644.16, 644.30, 644.40], 0.3); wordsIn("#k4b", [645.30, 645.52]); wordsIn("#k4c", [645.80], 0.36);
+wordsIn("#k4d", [646.32, 646.66]); wordsIn("#k4e", [646.88, 647.22], 0.34);
+sfx(643.6, "whoosh-short", -29); sfx(646.32, "click-soft", -31); sfx(646.54, "click-soft", -31); sfx(646.76, "click-soft", -31);
+
+// K5 door shuts
+sceneOut("k4", L(648.3), "whip"); sceneIn("k5", L(648.3), "whip");
+drift("k5", L(648.35), L(652.2), { rotationY: -10 }, { rotationY: 6 });
+gsap.set("#k5door", { rotationY: -58 });
+tl.fromTo("#k5door", { rotationY: -58 }, { rotationY: 0, duration: 0.45, ease: "bounce.out", immediateRender: false }, L(651.55));
+tl.fromTo("#k5frame", { x: 0 }, { x: 10, duration: 0.05, yoyo: true, repeat: 3, ease: "none" }, L(651.8));
+wordsIn("#k5a", [648.52, 648.64]); wordsIn("#k5b", [648.96, 649.22], 0.34);
+wordsIn("#k5d", [649.74, 650.34, 650.50, 650.62], 0.3); wordsIn("#k5e", [651.24, 651.56], 0.32); wordsIn("#k5f", [651.78], 0.32);
+sfx(648.35, "whoosh", -30); sfx(651.8, "impact-bass-2", -31);
+
+// K6 rising curve
+sceneOut("k5", L(652.25), "whip"); sceneIn("k6", L(652.25), "whip");
+drift("k6", L(652.25), L(657.75), { rotationY: 8, rotationX: 4 }, { rotationY: -5, rotationX: 0 });
+const k6p = document.getElementById("k6p"), k6d = document.getElementById("k6dot");
+const k6len = k6p.getTotalLength(); k6p.setAttribute("stroke-dasharray", k6len); k6p.setAttribute("stroke-dashoffset", k6len);
+const k6s = { p: 0 };
+const k6u = () => { const pt = k6p.getPointAtLength(k6len * k6s.p); k6d.setAttribute("cx", pt.x); k6d.setAttribute("cy", pt.y); k6p.setAttribute("stroke-dashoffset", (k6len * (1 - k6s.p)).toFixed(1)); };
+k6u();
+tl.fromTo(k6s, { p: 0 }, { p: 1, duration: 3.6, ease: "power1.inOut", onUpdate: k6u }, L(652.45));
+wordsIn("#k6a", [652.16, 652.68, 652.86, 653.26], 0.3); wordsIn("#k6b", [653.78, 654.12, 654.66, 654.76], 0.3);
+wordsIn("#k6c1", [655.18], 0.36); wordsIn("#k6c2", [655.50], 0.36); wordsIn("#k6d", [656.22, 656.78]);
+sfx(652.25, "whoosh-short", -28); sfx(655.42, "riser@1.84:1.2", -34);
+
+// K7 description + pinned comment
+sceneOut("k6", L(657.8), "fly"); sceneIn("k7", L(657.85), "fly");
+drift("k7", L(657.85), L(664.45), { rotationY: -10, rotationX: 3 }, { rotationY: 6, rotationX: 0 });
+gsap.set(["#k7pin", "#k7tack"], { opacity: 0 });
+tl.fromTo("#k7desc", { rotationY: 30, x: 200 }, { rotationY: 0, x: 0, duration: 0.7, ease: "expo.out", immediateRender: false }, L(657.9));
+gsap.set(["#k7t1", "#k7link", "#k7t2"], { opacity: 0 });
+tl.fromTo("#k7t1", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.15, immediateRender: false }, L(659.46));
+tl.fromTo("#k7link", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.15, ease: "back.out(2)", immediateRender: false }, L(661.56));
+tl.fromTo("#k7t2", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.15, immediateRender: false }, L(663.3));
+tl.fromTo("#k7pin", { opacity: 0, y: 120, rotationX: -40 }, { opacity: 1, y: 0, rotationX: 0, duration: 0.55, ease: "expo.out" }, L(662.3));
+tl.fromTo("#k7tack", { opacity: 0, y: -260, rotation: -25 }, { opacity: 1, y: 0, rotation: 0, duration: 0.45, ease: "bounce.out" }, L(662.54));
+wordsIn("#k7a", [658.02, 658.54, 658.88, 659.10], 0.3); wordsIn("#k7b", [659.50, 659.82]); wordsIn("#k7c", [660.40, 660.72, 661.14], 0.3);
+wordsIn("#k7d", [661.66], 0.36); wordsIn("#k7e", [662.36, 662.60, 663.10]);
+sfx(657.85, "whoosh", -30); sfx(661.56, "click", -31); sfx(662.95, "click", -29);
+
+// K8 toggles
+const lst = document.getElementById("k8list");
+const rows = [[["ertelemeyen,"], [665.16]], [["bahane", "üretmeyen,"], [666.14, 666.44]], [["aksiyon", "almaya", "hazır"], [667.14, 667.48, 667.76]], [["belirli", "bir", "sermayesi", "olan"], [668.30, 668.66, 668.74, 669.22]]];
+rows.forEach(([w, ts], i) => {
+  const row = document.createElement("div"); row.style.cssText = `position:absolute; left:0; top:${i * 120}px; width:1100px; height:100px`;
+  row.innerHTML = `<div class="k8tr" style="position:absolute; left:0; top:14px; width:128px; height:72px; border-radius:36px; background:#2a2a2f; box-shadow: inset 0 0 0 2px rgba(255,255,255,0.1)"><div class="k8kn" style="position:absolute; left:8px; top:8px; width:56px; height:56px; border-radius:50%; background:#8a8a8e"></div></div>` +
+    `<div class="hero fbr" id="k8w${i}" style="left:170px; top:6px; font-size:84px">${w.map((x) => "<span>" + x + "</span>").join("")}</div>`;
+  lst.appendChild(row);
+  const tr = row.querySelector(".k8tr"), kn = row.querySelector(".k8kn");
+  tl.to(kn, { x: 56, backgroundColor: "#f5f5f4", duration: 0.25, ease: "back.out(2)" }, L(ts[0]));
+  tl.to(tr, { backgroundColor: "#f4845d", duration: 0.2 }, L(ts[0]));
+  wordsIn("#k8w" + i, ts, 0.3);
+});
+gsap.set("#k8list", { rotationY: 14, rotationX: 6 });
+sceneOut("k7", L(664.5), "wipe"); sceneIn("k8", L(664.5), "wipe");
+drift("k8", L(664.5), L(670.45), { rotationY: -6 }, { rotationY: 4 });
+wordsIn("#k8z", [670.14], 0.36);
+sfx(664.5, "whoosh-short", -29); sfx(665.16, "click", -31); sfx(666.14, "click", -31); sfx(667.14, "click", -31); sfx(668.3, "click", -31); sfx(670.14, "ping", -31);
+
+// K9 DM thread -> rising path
+const chat = document.getElementById("k9chat");
+const K9T = ["Detayları okudum, yazıyorum", "Tanışalım", "Ne zaman konuşabiliriz?"];
+[[0, 672.50, 0], [1, 673.08, 1], [2, 673.64, 0]].forEach(([i, t, right]) => {
+  const b = document.createElement("div");
+  b.style.cssText = `position:absolute; ${right ? "right:0" : "left:0"}; top:${30 + i * 150}px; width:420px; height:110px; border-radius:${right ? "40px 40px 10px 40px" : "40px 40px 40px 10px"}; background:${right ? "#f4845d" : "#26262b"}; box-shadow: 0 30px 60px rgba(0,0,0,0.5)`;
+  b.style.width = "540px"; b.style.height = "110px";
+  b.innerHTML = `<div style="position:absolute; left:36px; top:0; height:110px; display:flex; align-items:center; font-weight:600; font-size:34px; white-space:nowrap; color:${right ? "#141416" : "#f5f5f4"}">${K9T[i]}</div>`;
+  chat.appendChild(b); gsap.set(b, { opacity: 0 });
+  tl.fromTo(b, { opacity: 0, y: 40, scale: 0.8 }, { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: "back.out(1.7)" }, L(t));
+
+});
+gsap.set("#k9ah", { opacity: 0 });
+sceneOut("k8", L(670.5), "whip"); sceneIn("k9", L(670.5), "whip");
+drift("k9", L(670.55), L(677.45), { rotationY: -8, rotationX: 3 }, { rotationY: 6, rotationX: 0 });
+tl.to("#k9chat", { opacity: 0, y: -60, duration: 0.3, ease: "power2.in" }, L(674.9));
+tl.fromTo("#k9pp", { strokeDashoffset: 1200 }, { strokeDashoffset: 0, duration: 1.6, ease: "power2.inOut" }, L(675.22));
+tl.fromTo("#k9ah", { opacity: 0 }, { opacity: 1, duration: 0.15 }, L(676.75));
+wordsIn("#k9a", [670.74, 671.42, 671.84, 672.26], 0.3); wordsIn("#k9b", [672.68, 673.14], 0.34); wordsIn("#k9c", [673.66], 0.34);
+wordsIn("#k9d", [675.14, 675.30, 675.52]); wordsIn("#k9e", [676.36, 676.52, 676.68, 677.00], 0.3);
+sfx(670.55, "whoosh", -30); sfx(675.22, "whoosh-short", -32);
+
+// K10 500 likes -> pipeline
+sceneOut("k9", L(677.5), "whip"); sceneIn("k10", L(677.55), "whip");
+drift("k10", L(677.55), L(688.45), { rotationY: 6, rotationX: 3 }, { rotationY: -6, rotationX: 0 });
+gsap.set(".k10s", { opacity: 0 }); gsap.set(".k10ar", { opacity: 0 });
+tl.fromTo("#k10thumb", { scale: 0.3, rotation: -30, opacity: 0, transformOrigin: "50% 80%" }, { scale: 1, rotation: 0, opacity: 1, duration: 0.5, ease: "back.out(2.2)" }, L(678.4));
+const n10 = { v: 0 }, n10el = document.getElementById("k10n");
+tl.fromTo(n10, { v: 0 }, { v: 500, duration: 0.8, ease: "power3.out", onUpdate: () => { n10el.textContent = Math.round(n10.v); } }, L(678.65));
+tl.fromTo("#k10n", { opacity: 0 }, { opacity: 1, duration: 0.15 }, L(678.6));
+wordsIn("#k10a0", [677.58, 678.30, 678.44], 0.3); wordsIn("#k10a", [679.02, 679.36], 0.34);
+tl.to("#k10like", { opacity: 0, duration: 0.04 }, L(682.25));
+tl.fromTo("#k10s1", { opacity: 0, y: 80, rotationY: -30 }, { opacity: 1, y: 0, rotationY: 0, duration: 0.55, ease: "expo.out" }, L(682.45));
+tl.fromTo(".k10ar:nth-child(1)", { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.3 }, L(685.9));
+tl.fromTo(["#k10s2", "#k10s3"], { opacity: 0, y: 80, rotationY: -30 }, { opacity: 1, y: 0, rotationY: 0, duration: 0.55, ease: "expo.out", stagger: 0.08 }, L(682.6));
+[["#k10s1", 682.45], ["#k10s2", 686.01], ["#k10s3", 687.51]].forEach(([s, t]) => tl.fromTo(s, { boxShadow: "inset 0 0 0 0px rgba(244,132,93,0), 0 30px 70px rgba(0,0,0,0.6)" }, { boxShadow: "inset 0 0 0 5px rgba(244,132,93,0.95), 0 30px 70px rgba(0,0,0,0.6)", duration: 0.15, immediateRender: false }, L(t)));
+tl.fromTo("#k10s2", { scale: 1 }, { scale: 1.05, duration: 0.18, yoyo: true, repeat: 1, immediateRender: false }, L(686.01));
+tl.fromTo(".k10ar:nth-child(2)", { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.3 }, L(687.4));
+tl.fromTo("#k10s3", { scale: 1 }, { scale: 1.05, duration: 0.18, yoyo: true, repeat: 1, immediateRender: false }, L(687.51));
+wordsIn("#k10l1", [682.44, 682.84], 0.34); wordsIn("#k10k", [683.26, 683.56]); wordsIn("#k10l2", [686.22, 686.80], 0.34); wordsIn("#k10l3", [687.80, 688.18], 0.34);
+sfx(677.55, "whoosh-short", -28); sfx(678.4, "pop", -29); sfx(678.65, "riser@1.84:1.2", -34); sfx(682.45, "click", -31); sfx(686.01, "click", -31); sfx(687.51, "click", -31);
+
+// K11 gift
+const ry = document.getElementById("k11rays");
+for (let i = 0; i < 9; i++) { const a = (-160 + i * 17.5) * Math.PI / 180; mk("line", { x1: 280 + Math.cos(a) * 150, y1: 230 + Math.sin(a) * 150, x2: 280 + Math.cos(a) * 250, y2: 230 + Math.sin(a) * 250, class: "k11r" }, ry); }
+gsap.set(".k11r", { opacity: 0 }); gsap.set("#k11glow", { opacity: 0 });
+sceneOut("k10", L(688.5), "whip"); sceneIn("k11", L(688.5), "whip");
+drift("k11", L(688.55), L(691.65), { rotationY: 10 }, { rotationY: -6 });
+tl.fromTo("#k11g", { rotation: 0, transformOrigin: "50% 90%" }, { rotation: 4, duration: 0.08, yoyo: true, repeat: 7, ease: "sine.inOut" }, L(690.15));
+tl.to("#k11lid", { y: -150, rotation: -18, svgOrigin: "280 230", duration: 0.45, ease: "back.out(1.8)" }, L(691.03));
+tl.fromTo("#k11glow", { opacity: 0, scale: 0.3, svgOrigin: "280 250" }, { opacity: 1, scale: 1, svgOrigin: "280 250", duration: 0.4, ease: "power2.out" }, L(691.03));
+tl.fromTo(".k11r", { opacity: 0, scale: 0.5, svgOrigin: "280 230" }, { opacity: 1, scale: 1, svgOrigin: "280 230", duration: 0.4, ease: "back.out(2)", stagger: 0.03 }, L(691.05));
+wordsIn("#k11a", [688.82, 689.10, 689.40, 689.58, 690.04], 0.3); wordsIn("#k11b", [690.22, 690.96]); wordsIn("#k11c", [691.08], 0.36); wordsIn("#k11d", [691.48]);
+sfx(688.55, "whoosh", -30); sfx(691.03, "sparkle", -29);
+
+// K12 sign-off
+sceneOut("k11", L(691.7), "wipe"); sceneIn("k12", L(691.75), "wipe");
+drift("k12", L(691.75), L(698.0), { rotationX: 6, z: -60 }, { rotationX: 0, z: 40 });
+gsap.set("#k12arr", { opacity: 0 });
+tl.fromTo("#k12ring", { rotation: -30 }, { rotation: 30, duration: 6.4, ease: "none", immediateRender: false }, L(691.75));
+tl.fromTo(".k12s", { opacity: 0.25 }, { opacity: 1, duration: 0.12, stagger: 0.08, immediateRender: false }, L(691.75));
+wordsIn("#k12a", [692.00, 692.28, 692.58, 692.84], 0.3); wordsIn("#k12b", [693.12], 0.4); wordsIn("#k12c", [693.44]);
+tl.to(["#k12a", "#k12b", "#k12c"], { opacity: 0, y: 30, duration: 0.18, ease: "power2.in" }, L(695.3));
+wordsIn("#k12d", [695.52, 695.70, 696.34, 696.52, 696.64], 0.2); wordsIn("#k12e", [696.74], 0.2);
+tl.fromTo("#k12arr", { opacity: 0, y: -30 }, { opacity: 1, y: 20, duration: 0.2, ease: "power2.out" }, L(696.85));
+tl.to(["#k12d", "#k12e", "#k12arr"], { opacity: 0, duration: 0.04 }, L(697.34));
+wordsIn("#k12f", [697.38, 697.78], 0.2);
+wordsIn("#k12g", [698.02, 698.48, 698.78], 0.2); // v8-e: hold the end card to the last frame (no blank tail)
+sfx(691.75, "whoosh-short", -29); sfx(693.05, "chime", -31); sfx(696.85, "click-soft", -31); sfx(697.38, "whoosh-cinematic", -31);
+sfx(672.50, "click-soft", -31); sfx(673.08, "click-soft", -31); sfx(673.64, "click-soft", -31);
+
+        (function(){const C=[[630.24, 632.14, 807], [632.14, 633.02, 254], [633.02, 634.48, 623], [634.48, 635.9, 643], [635.9, 636.96, 623], [636.96, 638.06, 705], [638.06, 638.92, 377], [638.92, 640.2, 664], [640.2, 641.74, 828], [641.74, 642.88, 725], [642.88, 643.78, 520], [643.78, 644.94, 561], [644.94, 646.32, 746], [646.32, 647.72, 807], [647.72, 648.52, 336], [648.52, 649.68, 684], [649.68, 651.2, 787], [651.2, 652.4, 602], [652.4, 654.62, 828], [654.62, 656.16, 684], [656.16, 657.94, 807], [657.94, 659.76, 869], [659.76, 661.06, 684], [661.06, 663.02, 705], [663.02, 664.68, 705], [664.68, 666.14, 541], [666.14, 668.06, 869], [668.06, 669.56, 766], [669.56, 670.74, 561], [670.74, 672.14, 766], [672.14, 673.64, 561], [673.64, 675.08, 664], [675.08, 676.32, 623], [676.32, 677.753, 684], [677.753, 679.693, 828], [679.693, 681.133, 500], [681.133, 682.453, 643], [682.453, 684.113, 746], [684.113, 686.013, 725], [686.013, 687.733, 807], [687.733, 688.693, 500], [688.693, 690.153, 828], [690.153, 691.853, 807], [691.853, 693.293, 848], [693.293, 694.893, 684], [694.893, 696.253, 807], [696.253, 697.313, 541], [697.313, 699.133, 828]];let prev=-9;C.forEach(([a,b,w],i)=>{const h=Math.min(960,w/2);tl.set('#cmL',{width:960-h},Math.max(0,L(a)));tl.set('#cmR',{left:960+h,width:960-h},Math.max(0,L(a)));const nx=C[i+1];if(!nx||nx[0]>b+0.02){tl.set('#cmL',{width:960},L(b));tl.set('#cmR',{left:960,width:960},L(b));}});})();
+        
+        tl.to({}, { duration: DUR }, 0);
+        window.__timelines["main"] = tl;
+      })();
+    </script>
+  </body>
+</html>

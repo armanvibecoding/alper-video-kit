@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1920, height=1080">
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "SFPro"; src: url("assets/fonts/SFNS.ttf") format("truetype"); font-weight: 100 1000; }
+      @font-face { font-family: "SFMono"; src: url("assets/fonts/SFNSMono.ttf") format("truetype"); font-weight: 300 900; }
+      :root { --ground: #09090a; --ink: #f5f5f4; --mute: #e4e4e2; /* v8-e: no grey words */ --accent: #f4845d; --font-display: "SFPro"; --font-mono: "SFMono"; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--ground); }
+      #root { position: relative; width: 1920px; height: 1080px; font-family: var(--font-display); color: var(--ink); overflow: hidden; }
+      .plate { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: cover; }
+      .balloon { clip-path: circle(141px at 1302px 147px); }
+      .layer { position: absolute; inset: 0; pointer-events: none; }
+      /* takeover: footage dimmed to ~20 % (no scale); M keeps the caption band (y930+) untouched */
+      #dimT { background: rgba(9, 9, 10, 0.8); }
+      #dimM { position: absolute; left: 0; top: 0; width: 1920px; height: 930px; background: rgba(9, 9, 10, 0.8); }
+      /* teaser B: the assistant transcript prints the winner's name, keep it fully hidden (v1 bands, measured) */
+      #scrimB2 { background: linear-gradient(to bottom, rgba(9,9,10,0) 0px, rgba(9,9,10,0) 455px, rgba(9,9,10,0.985) 500px, rgba(9,9,10,0.985) 1080px); }
+      #scrimB1 { background: linear-gradient(to bottom, rgba(9,9,10,0) 0px, rgba(9,9,10,0) 545px, rgba(9,9,10,0.985) 600px, rgba(9,9,10,0.985) 1080px); }
+      /* graphics never enter the balloon box (x1150-1450, y<290) or the caption band (y>930) */
+      .gwrap { position: absolute; inset: 0; pointer-events: none;
+        clip-path: polygon(0px 250px, 1150px 250px, 1150px 290px, 1450px 290px, 1450px 250px, 1920px 250px, 1920px 930px, 0px 930px); }
+      .stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; perspective: 2000px; perspective-origin: 50% 55%; }
+      .cam { position: absolute; inset: 0; transform-style: preserve-3d; }
+      .bgl { position: absolute; left: -200px; top: 100px; width: 2320px; height: 1000px;
+        background-image: radial-gradient(rgba(245,245,244,0.10) 1.6px, transparent 1.8px); background-size: 46px 46px; }
+      .glow { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(244,132,93,0.28), rgba(244,132,93,0) 65%); }
+      .kick { position: absolute; font-family: var(--font-mono); font-weight: 500; font-size: 28px; letter-spacing: 0.2em; color: var(--mute); white-space: pre; display: flex; align-items: center; gap: 16px; }
+      .kick i { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); display: block; }
+      .hero { position: absolute; font-weight: 800; letter-spacing: -0.045em; line-height: 0.86; white-space: nowrap; color: var(--ink); }
+      .quiet { position: absolute; font-weight: 500; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; color: var(--mute); }
+      /* registry focus-blur-resolve */
+      .fbr span { display: inline-block; margin-right: 0.2em; opacity: 0; transform: scale(var(--hf-word-scale, 1)); filter: blur(var(--hf-word-blur, 0px)); }
+      .fbr span:last-child { margin-right: 0; }
+      .acc { color: var(--accent); }
+      /* ---------- A: candidate deck ---------- */
+      .acard { position: absolute; left: 830px; width: 938px; border-radius: 20px; background: #0c0c0e; overflow: hidden; clip-path: inset(0 round 20px);
+        box-shadow: 0 0 0 1.5px rgba(255,255,255,0.09), 0 40px 90px rgba(0,0,0,0.75); }
+      .acard img { display: block; width: 938px; }
+      .acnt { position: absolute; right: 22px; font-weight: 800; font-size: 64px; letter-spacing: -0.04em; line-height: 1; color: var(--ink); text-align: right; }
+      .sweep { position: absolute; top: -40%; width: 420px; height: 180%; mix-blend-mode: screen;
+        background: linear-gradient(100deg, rgba(244,132,93,0) 0%, rgba(255,214,190,0.22) 48%, rgba(244,132,93,0) 100%); }
+      /* ---------- B: question card ---------- */
+      #bCard { position: absolute; left: 340px; top: 330px; width: 1240px; height: 570px; transform-style: preserve-3d; }
+      .face { position: absolute; inset: 0; border-radius: 44px; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; clip-path: inset(0 round 44px);
+        background: linear-gradient(155deg, #1b1b1f 0%, #0e0e10 60%, #0b0b0c 100%);
+        box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.09), 0 80px 160px rgba(0,0,0,0.8); }
+      .face.back { transform: rotateY(180deg); background: linear-gradient(155deg, #222227 0%, #141417 55%, #0b0b0c 100%); }
+      /* ---------- C ---------- */
+      #strip { position: absolute; left: 0; top: 0; width: 5760px; height: 1080px; filter: url(#wpcBlur); }
+      .scene { position: absolute; top: 0; width: 1920px; height: 1080px; }
+      .seam { position: absolute; top: 250px; width: 6px; height: 680px; background: var(--accent); }
+      .reel { position: absolute; width: 190px; height: 338px; border-radius: 22px; background: linear-gradient(180deg, #232327, #121214);
+        box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.10), 0 30px 60px rgba(0,0,0,0.6); overflow: hidden; }
+      .reel b { position: absolute; left: 16px; right: 60px; height: 10px; border-radius: 5px; background: rgba(255,255,255,0.12); }
+      .reel u { position: absolute; right: 14px; width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,0.12); }
+      #strike { position: absolute; height: 16px; border-radius: 8px; background: var(--accent); transform-origin: 0 50%; }
+      /* ---------- S: sales proof (founder's real Shopify screen, top dark panel only) ---------- */
+      #gS .stage { perspective-origin: 460px 564px; }
+      #sPhone { position: absolute; left: 150px; top: 230px; width: 620px; height: 668px; border-radius: 78px; background: #1b1b1e; transform-style: flat;
+        box-shadow: inset 0 0 0 3px rgba(255,255,255,0.16), inset 0 0 0 9px #0d0d0f, 0 70px 140px rgba(0,0,0,0.85); }
+      #sScreen { position: absolute; left: 18px; top: 18px; width: 584px; height: 632px; border-radius: 62px; background: #000; overflow: hidden; clip-path: inset(0 round 62px); }
+      #sScreen img.scr { position: absolute; left: 0; top: 0; width: 584px; height: 533px; }
+      .nt { position: absolute; left: 14px; width: 556px; height: 124px; border-radius: 30px; background: #3b3b3f; box-shadow: 0 18px 40px rgba(0,0,0,0.6); }
+      .nt img { position: absolute; left: 18px; top: 22px; width: 80px; height: 80px; border-radius: 19px; }
+      .nt .ap { position: absolute; left: 118px; top: 20px; font-weight: 600; font-size: 26px; letter-spacing: 0.06em; color: rgba(245,245,244,0.62); }
+      .nt .tm { position: absolute; right: 24px; top: 20px; font-size: 26px; color: rgba(245,245,244,0.55); }
+      .nt .tx { position: absolute; left: 118px; top: 54px; font-weight: 700; font-size: 42px; letter-spacing: -0.01em; color: #f5f5f4; }
+      /* ---------- M ---------- */
+      .cty { position: absolute; left: 0; top: 0; font-weight: 800; font-size: 170px; letter-spacing: -0.045em; line-height: 0.9; white-space: nowrap; color: var(--ink); }
+      /* registry organic-light-leak-overlay (inlined twice) */
+      .leak { position: absolute; inset: -16%; overflow: hidden; pointer-events: none; mix-blend-mode: screen; }
+      .leak div { position: absolute; inset: -20%; }
+      .leak .amb { background: radial-gradient(ellipse 52% 110% at 10% 58%, rgb(255 241 197 / 92%), transparent 45%), radial-gradient(ellipse 72% 120% at 24% 54%, rgb(255 126 57 / 78%), transparent 66%); filter: blur(2.8vmin); }
+      .leak .red { background: radial-gradient(ellipse 58% 105% at 78% 34%, rgb(255 79 61 / 72%), rgb(255 44 92 / 28%) 48%, transparent 76%); filter: blur(4vmin); }
+      .leak .gold { background: linear-gradient(104deg, transparent 24%, rgb(255 144 62 / 30%) 40%, rgb(255 247 205 / 72%) 51%, rgb(255 124 48 / 22%) 62%, transparent 78%); filter: blur(2vmin); }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute"><defs><filter id="wpcBlur" x="-10%" y="0%" width="120%" height="100%"><feGaussianBlur id="wpcBlurNode" in="SourceGraphic" stdDeviation="0 0" /></filter></defs></svg>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="13.6667" data-width="1920" data-height="1080">
+      <!-- footage (never scaled or moved) -->
+      <video data-color-grading="{&quot;preset&quot;:null,&quot;intensity&quot;:1,&quot;adjust&quot;:{&quot;exposure&quot;:0,&quot;contrast&quot;:0,&quot;highlights&quot;:0,&quot;shadows&quot;:0,&quot;whites&quot;:0,&quot;blacks&quot;:0,&quot;temperature&quot;:0,&quot;tint&quot;:0,&quot;vibrance&quot;:0,&quot;saturation&quot;:0},&quot;details&quot;:{&quot;vignette&quot;:0.3,&quot;vignetteMidpoint&quot;:0.5,&quot;vignetteRoundness&quot;:0,&quot;vignetteFeather&quot;:0.65,&quot;grain&quot;:0.12,&quot;grainSize&quot;:0.25,&quot;grainRoughness&quot;:0.5},&quot;effects&quot;:{&quot;blur&quot;:0,&quot;pixelate&quot;:0,&quot;chromaBleed&quot;:0,&quot;tapeDamage&quot;:0,&quot;tapeTracking&quot;:0,&quot;tapeNoise&quot;:1,&quot;tapeSpeed&quot;:0.5,&quot;filmArtifacts&quot;:0,&quot;halftone&quot;:0,&quot;halftoneSize&quot;:0,&quot;twoInkPrint&quot;:0,&quot;twoInkPrintSize&quot;:0,&quot;ascii&quot;:0,&quot;asciiSize&quot;:0.06578947368421052,&quot;asciiInvert&quot;:0,&quot;asciiStyle&quot;:0,&quot;asciiColor&quot;:1,&quot;asciiRotation&quot;:0,&quot;dither&quot;:0,&quot;ditherSize&quot;:0,&quot;bloom&quot;:0,&quot;bloomRadius&quot;:8,&quot;monoScreen&quot;:0,&quot;monoScreenSize&quot;:0,&quot;monoScreenAngle&quot;:0,&quot;monoScreenSpread&quot;:0,&quot;monoScreenShape&quot;:0,&quot;monoScreenInvert&quot;:0,&quot;scanlines&quot;:0,&quot;scanlineCount&quot;:0,&quot;scanlineSoftness&quot;:0,&quot;chromaticAberration&quot;:0,&quot;chromaticAngle&quot;:0,&quot;crtCurvature&quot;:0,&quot;digitalGlitch&quot;:0,&quot;digitalGlitchColorSplit&quot;:0,&quot;digitalGlitchLineTear&quot;:0,&quot;digitalGlitchPixelate&quot;:0,&quot;digitalGlitchBlockAmount&quot;:0,&quot;digitalGlitchBlockDisplacement&quot;:0,&quot;digitalGlitchBlockOpacity&quot;:0,&quot;digitalGlitchSpeed&quot;:0,&quot;engraving&quot;:0,&quot;engravingSpacing&quot;:0.4117647058823529,&quot;engravingMinThickness&quot;:0.2,&quot;engravingMaxThickness&quot;:0.4571428571428572,&quot;engravingAngle&quot;:0.25,&quot;engravingContrast&quot;:0.4666666666666667,&quot;engravingSharpness&quot;:0.59,&quot;engravingWave&quot;:0.2,&quot;engravingWaveFrequency&quot;:0.2222222222222222,&quot;crosshatch&quot;:0,&quot;crosshatchSpacing&quot;:0.28,&quot;crosshatchThickness&quot;:0.25,&quot;crosshatchAngle&quot;:0.25,&quot;crosshatchContrast&quot;:0.3333333333333333,&quot;crosshatchEdges&quot;:0.5,&quot;crosshatchLineWeight&quot;:0,&quot;crosshatchWave&quot;:0.33,&quot;crosshatchWaveFrequency&quot;:0.2222222222222222,&quot;kuwahara&quot;:0,&quot;kuwaharaRadius&quot;:0.14285714285714285,&quot;kuwaharaSharpness&quot;:0.3125,&quot;kuwaharaSaturation&quot;:0.5},&quot;lut&quot;:null,&quot;colorSpace&quot;:&quot;rec709&quot;}" id="vA" class="clip plate" src="assets/teaserA.mp4" muted playsinline data-start="0" data-duration="1.6" data-track-index="0" style="z-index: 1"></video>
+      <video data-color-grading="{&quot;preset&quot;:null,&quot;intensity&quot;:1,&quot;adjust&quot;:{&quot;exposure&quot;:0,&quot;contrast&quot;:0,&quot;highlights&quot;:0,&quot;shadows&quot;:0,&quot;whites&quot;:0,&quot;blacks&quot;:0,&quot;temperature&quot;:0,&quot;tint&quot;:0,&quot;vibrance&quot;:0,&quot;saturation&quot;:0},&quot;details&quot;:{&quot;vignette&quot;:0.3,&quot;vignetteMidpoint&quot;:0.5,&quot;vignetteRoundness&quot;:0,&quot;vignetteFeather&quot;:0.65,&quot;grain&quot;:0.12,&quot;grainSize&quot;:0.25,&quot;grainRoughness&quot;:0.5},&quot;effects&quot;:{&quot;blur&quot;:0,&quot;pixelate&quot;:0,&quot;chromaBleed&quot;:0,&quot;tapeDamage&quot;:0,&quot;tapeTracking&quot;:0,&quot;tapeNoise&quot;:1,&quot;tapeSpeed&quot;:0.5,&quot;filmArtifacts&quot;:0,&quot;halftone&quot;:0,&quot;halftoneSize&quot;:0,&quot;twoInkPrint&quot;:0,&quot;twoInkPrintSize&quot;:0,&quot;ascii&quot;:0,&quot;asciiSize&quot;:0.06578947368421052,&quot;asciiInvert&quot;:0,&quot;asciiStyle&quot;:0,&quot;asciiColor&quot;:1,&quot;asciiRotation&quot;:0,&quot;dither&quot;:0,&quot;ditherSize&quot;:0,&quot;bloom&quot;:0,&quot;bloomRadius&quot;:8,&quot;monoScreen&quot;:0,&quot;monoScreenSize&quot;:0,&quot;monoScreenAngle&quot;:0,&quot;monoScreenSpread&quot;:0,&quot;monoScreenShape&quot;:0,&quot;monoScreenInvert&quot;:0,&quot;scanlines&quot;:0,&quot;scanlineCount&quot;:0,&quot;scanlineSoftness&quot;:0,&quot;chromaticAberration&quot;:0,&quot;chromaticAngle&quot;:0,&quot;crtCurvature&quot;:0,&quot;digitalGlitch&quot;:0,&quot;digitalGlitchColorSplit&quot;:0,&quot;digitalGlitchLineTear&quot;:0,&quot;digitalGlitchPixelate&quot;:0,&quot;digitalGlitchBlockAmount&quot;:0,&quot;digitalGlitchBlockDisplacement&quot;:0,&quot;digitalGlitchBlockOpacity&quot;:0,&quot;digitalGlitchSpeed&quot;:0,&quot;engraving&quot;:0,&quot;engravingSpacing&quot;:0.4117647058823529,&quot;engravingMinThickness&quot;:0.2,&quot;engravingMaxThickness&quot;:0.4571428571428572,&quot;engravingAngle&quot;:0.25,&quot;engravingContrast&quot;:0.4666666666666667,&quot;engravingSharpness&quot;:0.59,&quot;engravingWave&quot;:0.2,&quot;engravingWaveFrequency&quot;:0.2222222222222222,&quot;crosshatch&quot;:0,&quot;crosshatchSpacing&quot;:0.28,&quot;crosshatchThickness&quot;:0.25,&quot;crosshatchAngle&quot;:0.25,&quot;crosshatchContrast&quot;:0.3333333333333333,&quot;crosshatchEdges&quot;:0.5,&quot;crosshatchLineWeight&quot;:0,&quot;crosshatchWave&quot;:0.33,&quot;crosshatchWaveFrequency&quot;:0.2222222222222222,&quot;kuwahara&quot;:0,&quot;kuwaharaRadius&quot;:0.14285714285714285,&quot;kuwaharaSharpness&quot;:0.3125,&quot;kuwaharaSaturation&quot;:0.5},&quot;lut&quot;:null,&quot;colorSpace&quot;:&quot;rec709&quot;}" id="vB" class="clip plate" src="assets/teaserB.mp4" muted playsinline data-start="1.6" data-duration="2.88" data-track-index="0" style="z-index: 1"></video>
+      <video id="vS" class="clip plate" src="assets/v6/balS.mp4" muted playsinline data-start="4.48" data-duration="3.0" data-track-index="0" style="z-index: 1; filter: brightness(0.45)"></video>
+      <video id="vC" class="clip plate" src="assets/open.mp4" muted playsinline data-start="7.48" data-duration="6.2" data-track-index="0" style="z-index: 1"></video>
+
+      <div id="dimT" class="clip layer" data-start="0" data-duration="13.6667" data-track-index="1" style="z-index: 2"></div>
+      <div id="scrimB1" class="clip layer" data-start="1.6" data-duration="1.2" data-track-index="2" style="z-index: 3"></div>
+      <div id="scrimB2" class="clip layer" data-start="2.8" data-duration="1.68" data-track-index="2" style="z-index: 3"></div>
+
+      <!-- ================= A 0-1.6  "Panoda 4 aday kaldı." ================= -->
+      <div id="gA" class="clip gwrap" data-start="0" data-duration="1.62" data-track-index="3" style="z-index: 5">
+        <div class="stage"><div class="cam" id="camA">
+          <div class="bgl" id="aBg"></div>
+          <div class="glow" id="aGlow" style="left: 760px; top: 220px; width: 1150px; height: 820px"></div>
+          <div class="kick" id="aKick" style="left: 128px; top: 290px"><i></i><span id="aKickT"></span></div>
+          <div class="hero" id="aNum" style="left: 104px; top: 352px; font-size: 560px">4</div>
+          <div class="hero fbr" id="aTxt" style="left: 128px; top: 800px; font-size: 104px"><span>aday</span><span style="color: var(--mute)">kaldı.</span></div>
+          <div id="aDeck" style="position: absolute; inset: 0; transform-style: preserve-3d">
+            <div class="acard" id="ac1" style="top: 316px"><img src="assets/row1.png" alt="" /><div class="sweep" id="as1" style="left: 0px; width: 300px"></div><div class="acnt" id="n1" style="top: 2px; color: var(--accent)">0</div></div>
+            <div class="acard" id="ac2" style="top: 466px"><img src="assets/row2.png" alt="" /><div class="sweep" id="as2" style="left: 0px; width: 300px"></div><div class="acnt" id="n2" style="top: 8px">0</div></div>
+            <div class="acard" id="ac3" style="top: 616px"><img src="assets/row3.png" alt="" /><div class="sweep" id="as3" style="left: 0px; width: 300px"></div><div class="acnt" id="n3" style="top: 10px">0</div></div>
+            <div class="acard" id="ac4" style="top: 766px"><img src="assets/row4.png" alt="" /><div class="sweep" id="as4" style="left: 0px; width: 300px"></div><div class="acnt" id="n4" style="top: 6px">0</div></div>
+            
+          </div>
+        </div></div>
+      </div>
+
+      <!-- ================= B 1.6-4.48  question card that flips ================= -->
+      <div id="gB" class="clip gwrap" data-start="1.6" data-duration="2.88" data-track-index="3" style="z-index: 5">
+        <div class="stage"><div class="cam" id="camB">
+          <div class="bgl" id="bBg"></div>
+          <div class="glow" id="bGlow" style="left: 360px; top: 160px; width: 1200px; height: 900px"></div>
+          <div id="bCard">
+            <div class="face front" id="bFront">
+              <div class="kick" style="left: 80px; top: 70px"><i></i>VİDEONUN SONUNDA</div>
+              <div class="hero fbr" id="bQ1" style="left: 76px; top: 170px; font-size: 128px"><span>Hangi</span><span>ürünü</span></div>
+              <div class="hero fbr" id="bQ2" style="left: 76px; top: 300px; font-size: 128px"><span>satalım?</span></div>
+              <div class="hero acc" id="bMark" style="left: 900px; top: 40px; font-size: 470px">?</div>
+              <div class="sweep" id="bSweep1" style="left: 0px"></div>
+            </div>
+            <div class="face back" id="bBack">
+              <svg id="lock" viewBox="0 0 200 240" style="position: absolute; left: 90px; top: 120px; width: 270px; height: 324px; overflow: visible">
+                <path id="lockShackle" d="M52 108 V70 a48 48 0 0 1 96 0 V108" fill="none" stroke="#f4845d" stroke-width="16" stroke-linecap="round" />
+                <rect id="lockBody" x="24" y="104" width="152" height="124" rx="26" fill="rgba(244,132,93,0.16)" stroke="#f4845d" stroke-width="14" />
+                <circle cx="100" cy="160" r="14" fill="#f4845d" />
+              </svg>
+              <div class="quiet" id="bAlper" style="left: 440px; top: 100px; font-size: 80px">Alper,</div>
+              <div class="hero fbr" id="bK" style="left: 436px; top: 196px; font-size: 106px"><span>kazanan</span><span>ürün</span></div>
+              <div class="hero acc fbr" id="bBelli" style="left: 432px; top: 318px; font-size: 210px"><span>belli.</span></div>
+              <div class="sweep" id="bSweep2" style="left: 0px; width: 520px"></div>
+            </div>
+          </div>
+        </div></div>
+      </div>
+
+      <!-- S backdrop: flat dark + light grain, hides the faint assistant screen behind the sales scene (team-lead 21:2x) -->
+      <div id="sBack" class="clip layer" data-start="4.48" data-duration="3.0" data-track-index="2" style="z-index: 4; position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #0b0b0c; overflow: hidden">
+        <svg id="sGrain" width="2120" height="1280" style="position: absolute; left: -100px; top: -100px; opacity: 0.07">
+          <filter id="sGr"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" stitchTiles="stitch" /><feColorMatrix type="saturate" values="0" /></filter>
+          <rect width="2120" height="1280" filter="url(#sGr)" />
+        </svg>
+      </div>
+      <!-- ================= S 4.48-7.48  sales proof, no speech ================= -->
+      <div id="gS" class="clip gwrap" data-start="4.48" data-duration="3.0" data-track-index="3" style="z-index: 5">
+        <div class="stage"><div class="cam" id="camS">
+          <div class="bgl" id="sBgl"></div>
+          <div id="sGlow" style="position: absolute; left: -10px; top: 100px; width: 940px; height: 940px; border-radius: 50%; background: radial-gradient(circle, rgba(149,191,71,0.16), rgba(149,191,71,0) 62%)"></div>
+          <div id="sGlow2" style="position: absolute; left: 860px; top: 260px; width: 1000px; height: 640px; border-radius: 50%; background: radial-gradient(ellipse, rgba(149,191,71,0.22), rgba(0,128,96,0) 64%)"></div>
+          <div id="sPhone">
+            <div id="sScreen">
+              <img class="scr" src="assets/v5/satis-ekran.png" alt="">
+              <img id="sChartG" class="scr" src="assets/v5/satis-ekran.png" alt="" style="filter: hue-rotate(-100deg) saturate(1.7) brightness(1.15) drop-shadow(0 0 6px rgba(149,191,71,0.9)); clip-path: inset(232px 584px 123px 0px)">
+              <div id="sChartMask" style="position: absolute; left: 0; top: 232px; width: 584px; height: 178px; background: #000; transform-origin: 100% 50%"></div>
+              <div id="sPen" style="position: absolute; left: -9px; top: 232px; width: 18px; height: 178px; border-radius: 9px; background: linear-gradient(180deg, rgba(149,191,71,0), rgba(149,191,71,0.9), rgba(149,191,71,0)); box-shadow: 0 0 26px rgba(149,191,71,0.8)"></div>
+              <div id="sNotes" style="position: absolute; left: 0; top: 0; width: 584px; height: 632px"></div>
+            </div>
+          </div>
+          <img id="sBag" src="assets/v5/shopify-bag.png" alt="" style="position: absolute; left: 880px; top: 318px; width: 150px; height: 150px; border-radius: 34px; box-shadow: 0 0 0 3px rgba(149,191,71,0.35), 0 0 46px rgba(149,191,71,0.45), 0 24px 60px rgba(0,0,0,0.6)">
+          <div class="kick" id="sKick" style="left: 1056px; top: 372px; font-size: 34px">TOPLAM SATIŞ · BUGÜN</div>
+          <div class="hero" id="sNum" style="left: 868px; top: 520px; font-size: 200px; font-variant-numeric: tabular-nums">$0.00</div>
+          <div class="hero" id="sSub" style="left: 880px; top: 748px; font-size: 66px; font-weight: 650; letter-spacing: -0.02em; color: var(--mute)"><span style="color: var(--ink)">96</span> sipariş <span class="acc">·</span> <span style="color: var(--ink)">%2,9</span> dönüşüm</div>
+        </div></div>
+      </div>
+
+      <!-- ================= C 4.48-10.68  three graphic scenes on one whip strip ================= -->
+      <div id="gC" class="clip gwrap" data-start="7.48" data-duration="6.2" data-track-index="3" style="z-index: 5">
+        <div id="strip">
+          <!-- C1: ring fills, giant check + burst on "çözdüm." -->
+          <div class="scene" style="left: 0px">
+            <div class="stage"><div class="cam" id="camC1">
+              <div class="bgl"></div>
+              <div class="glow" id="c1Glow" style="left: 110px; top: 140px; width: 900px; height: 900px"></div>
+              <svg id="chk" viewBox="0 0 700 700" style="position: absolute; left: 210px; top: 240px; width: 700px; height: 700px; overflow: visible">
+                <g id="rays" stroke="#f4845d" stroke-width="10" stroke-linecap="round"></g>
+                <circle cx="350" cy="350" r="300" fill="rgba(255,255,255,0.025)" stroke="rgba(245,245,244,0.12)" stroke-width="18" />
+                <circle id="ring" cx="350" cy="350" r="300" fill="none" stroke="#f4845d" stroke-width="18" stroke-linecap="round" stroke-dasharray="1885" stroke-dashoffset="1885" transform="rotate(-90 350 350)" />
+                <g id="mag" fill="none" stroke="#f5f5f4" stroke-linecap="round"><circle cx="320" cy="318" r="118" stroke-width="36" /><line x1="408" y1="406" x2="500" y2="498" stroke-width="44" /></g>
+                <path id="tick" d="M205 360 L305 458 L500 250" fill="none" stroke="#f5f5f4" stroke-width="46" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="440" stroke-dashoffset="440" />
+              </svg>
+              <div class="quiet fbr" id="c1a" style="left: 1000px; top: 318px; font-size: 80px"><span>Ürün</span><span>bulma</span><span>derdini</span></div>
+              <div class="hero fbr" id="c1b" style="left: 996px; top: 420px; font-size: 128px"><span>sonsuza</span><span>kadar</span></div>
+              <div class="hero fbr" id="c1c" style="left: 990px; top: 600px; font-size: 220px"><span>çözdüm.</span></div>
+            </div></div>
+          </div>
+          <div class="seam" id="seam1" style="left: 1917px"></div>
+          <!-- C2: 3D reels plane streaming behind a big clock -->
+          <div class="scene" style="left: 1920px">
+            <div class="stage"><div class="cam" id="camC2">
+              <div id="reelPlane" style="position: absolute; left: 60px; top: 160px; width: 1100px; height: 1100px; transform-style: preserve-3d">
+                <div id="reelFlow" style="position: absolute; inset: 0"></div>
+              </div>
+              <div class="glow" id="c2Glow" style="left: 110px; top: 190px; width: 820px; height: 820px"></div>
+              <svg id="clock" viewBox="0 0 600 600" style="position: absolute; left: 230px; top: 310px; width: 600px; height: 600px; overflow: visible">
+                <circle cx="300" cy="300" r="290" fill="#0d0d0f" stroke="rgba(245,245,244,0.18)" stroke-width="8" />
+                <g id="ticks" stroke="#f5f5f4" stroke-linecap="round"></g>
+                <line id="hHand" x1="300" y1="300" x2="300" y2="150" stroke="#f5f5f4" stroke-width="22" stroke-linecap="round" />
+                <line id="mHand" x1="300" y1="300" x2="300" y2="62" stroke="#f4845d" stroke-width="12" stroke-linecap="round" />
+                <circle cx="300" cy="300" r="20" fill="#f4845d" />
+              </svg>
+              <div class="quiet fbr" id="c2a" style="left: 900px; top: 340px; font-size: 64px"><span>Artık</span></div>
+              <div class="hero fbr" id="c2b" style="left: 890px; top: 430px; font-size: 200px"><span>saatlerce</span></div>
+              <div id="strike" style="left: 880px; top: 530px; width: 960px"></div>
+              <div class="hero fbr" id="c2c" style="left: 900px; top: 680px; font-size: 64px; font-weight: 600; letter-spacing: -0.02em"><span>Instagram'da</span><span>ürün</span><span>aramıyorum.</span></div>
+            </div></div>
+          </div>
+          <div class="seam" id="seam2" style="left: 3837px"></div>
+          <!-- C3: full radar dial, candidates appear as blips -->
+          <div class="scene" style="left: 3840px">
+            <div class="stage"><div class="cam" id="camC3">
+              <div class="bgl"></div>
+              <svg id="radar" viewBox="0 0 680 680" style="position: absolute; left: 260px; top: 270px; width: 680px; height: 680px; overflow: visible">
+                <defs><radialGradient id="rg" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#1b120e" /><stop offset="100%" stop-color="#0b0b0c" /></radialGradient></defs>
+                <circle cx="340" cy="340" r="320" fill="url(#rg)" stroke="#f4845d" stroke-opacity="0.6" stroke-width="5" />
+                <g fill="none" stroke="rgba(245,245,244,0.16)" stroke-width="3"><circle cx="340" cy="340" r="240" /><circle cx="340" cy="340" r="160" /><circle cx="340" cy="340" r="80" />
+                  <line x1="20" y1="340" x2="660" y2="340" /><line x1="340" y1="20" x2="340" y2="660" /></g>
+                <g id="blips"></g>
+              </svg>
+              <div id="sweepR" style="position: absolute; left: 280px; top: 290px; width: 640px; height: 640px; border-radius: 50%;
+                background: conic-gradient(from 0deg, rgba(244,132,93,0.55) 0deg, rgba(244,132,93,0.0) 80deg, rgba(244,132,93,0) 360deg)"></div>
+              <div class="quiet fbr" id="c3a" style="left: 1010px; top: 360px; font-size: 60px"><span>Bunu</span><span>benim</span><span>yerime</span></div>
+              <div class="hero" id="c3b" style="left: 1000px; top: 450px; font-size: 260px; display: flex; align-items: baseline">
+                <span>R</span><span>a</span><span>d</span><span>a</span><span>r</span><span id="c3dot" style="width: 48px; height: 48px; border-radius: 50%; background: var(--accent); margin-left: 16px"></span>
+              </div>
+              <div class="hero fbr" id="c3c" style="left: 1010px; top: 720px; font-size: 128px; color: var(--mute)"><span>yapıyor.</span></div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+
+      
+
+      <!-- registry light leak, twice -->
+      </div>
+
+      <!-- face balloon: always on top, never blurred, faded, scaled or moved -->
+      <div id="cmC" class="clip" data-start="7.48" data-duration="6.22" data-track-index="12" style="position: absolute; left: 1460px; top: 0px; width: 460px; height: 245px; background: #09090a; z-index: 29"></div><!-- v9b: raw recording clock mask -->
+      <video id="bA" class="clip plate balloon" src="assets/teaserA.mp4" muted playsinline data-start="0" data-duration="1.6" data-track-index="5" style="z-index: 30"></video>
+      <video id="bB" class="clip plate balloon" src="assets/teaserB.mp4" muted playsinline data-start="1.6" data-duration="2.88" data-track-index="5" style="z-index: 30"></video>
+      <video id="bS" class="clip plate balloon" src="assets/v6/balS.mp4" muted playsinline data-start="4.48" data-duration="3.0" data-track-index="5" style="z-index: 30"></video>
+      <video id="bC" class="clip plate balloon" src="assets/open.mp4" muted playsinline data-start="7.48" data-duration="6.2" data-track-index="5" style="z-index: 30"></video>
+    </div>
+
+    <script>
+      (function () {
+        window.__timelines = window.__timelines || {};
+        const tl = gsap.timeline({ paused: true });
+        const NS = "http://www.w3.org/2000/svg";
+        const mk = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+
+        const resolveIn = (sel, at, d = 0.45) =>
+          (tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.01, ease: "none" }, at), tl.fromTo(sel, { "--hf-word-scale": 1.06, "--hf-word-blur": "0px" }, { "--hf-word-scale": 1, duration: 0.15, ease: "power2.out" }, at));
+        function scramble(el, text, at, dur) {
+          const glyphs = "ABCDEFGHIJKLMNOPRSTUVYZ0123456789#%+<>";
+          let s = 0x27c0ffee; const frames = Math.max(2, Math.round(dur * 30)); const chars = Array.from(text);
+          for (let f = 0; f <= frames; f++) {
+            const lock = (f / frames) * chars.length;
+            const row = chars.map((c, i) => { if (c === " " || i < lock) return c; s = (Math.imul(1664525, s) + 1013904223) >>> 0; return glyphs.charAt(s % glyphs.length); }).join("");
+            tl.set(el, { textContent: row }, at + f / 30);
+          }
+        }
+        // registry organic-light-leak-overlay recipe
+        function leak(id, t0, D) {
+          const L = "#" + id;
+          gsap.set(L, { opacity: 0 });
+          tl.fromTo(L, { opacity: 0 }, { opacity: 0.5, duration: D * 0.24, ease: "sine.out" }, t0 + D * 0.08);
+          tl.to(L, { opacity: 0.22, duration: D * 0.2, ease: "sine.inOut" }, t0 + D * 0.42);
+          tl.to(L, { opacity: 0, duration: D * 0.26, ease: "sine.in" }, t0 + D * 0.68);
+          tl.fromTo(L + " .amb", { xPercent: -20, scale: 0.92, rotation: -4 }, { xPercent: 18, scale: 1.1, rotation: 2, duration: D, ease: "sine.inOut" }, t0);
+          tl.fromTo(L + " .red", { xPercent: 20, yPercent: -8, scale: 1.08 }, { xPercent: -16, yPercent: 8, scale: 0.94, duration: D, ease: "sine.inOut" }, t0);
+          tl.fromTo(L + " .gold", { xPercent: -28, rotation: -6 }, { xPercent: 24, rotation: 4, duration: D, ease: "sine.inOut" }, t0);
+        }
+        // registry light-sweep-pass idea: one band crosses once
+        const sweep = (sel, at, from, to, d = 0.7) => {
+          gsap.set(sel, { x: from, opacity: 0 });
+          tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.08, ease: "none" }, at);
+          tl.fromTo(sel, { x: from }, { x: to, duration: d, ease: "power2.inOut" }, at);
+          tl.to(sel, { opacity: 0, duration: 0.08, ease: "none" }, at + d - 0.08);
+        };
+
+        // ---------------- takeover dim ----------------
+        tl.fromTo("#dimT", { opacity: 0.85 }, { opacity: 1, duration: 0.25, ease: "power2.out" }, 0);
+        
+        // ======================= A =======================
+        gsap.set(["#aNum", "#aKick", ".acard"], { opacity: 0 });
+        tl.fromTo("#camA", { rotationY: -12, rotationX: 7, z: -120 }, { rotationY: -3, rotationX: 2, z: 0, duration: 1.6, ease: "power1.out" }, 0);
+        tl.fromTo("#aBg", { x: 0 }, { x: -60, duration: 1.6, ease: "none" }, 0);
+        tl.fromTo("#aGlow", { opacity: 0.6, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.6, ease: "power2.out" }, 0);
+        tl.fromTo("#aKick", { opacity: 1 }, { opacity: 1, duration: 0.01 }, 0);
+        tl.set("#aKickT", { textContent: "" }, 0);
+        scramble("#aKickT", "PANODA", 0, 0.24);
+        tl.fromTo("#aNum", { opacity: 1, scale: 1.04, z: 0 }, { opacity: 1, scale: 1, z: 0, duration: 0.5, ease: "expo.out" }, 0); // v9: no growth past the stage top (clipped "4")
+        resolveIn("#aTxt span:nth-child(1)", 0.64, 0.4);
+        resolveIn("#aTxt span:nth-child(2)", 1.0, 0.4);
+        const vals = [83, 80, 79, 79];
+        [1, 2, 3, 4].forEach((i) => {
+          const t = (i - 1) * 0.05;
+          tl.fromTo("#ac" + i, { opacity: 1, z: -260, rotationX: -14, y: 40 }, { opacity: 1, z: 0, rotationX: 0, y: 0, duration: 0.45, ease: "expo.out" }, t);
+          const o = { n: 0 }; const el = document.getElementById("n" + i);
+          tl.fromTo(o, { n: vals[i - 1] * 0.6 }, { n: vals[i - 1], duration: 0.6, ease: "power3.out", onUpdate: () => { el.textContent = String(Math.round(o.n)); } }, t);
+        });
+        [1, 2, 3, 4].forEach((i) => sweep("#as" + i, 0.8 + i * 0.06, -320, 1000, 0.5));
+        tl.set(".acard", { opacity: 0 }, 1.6); // v9: hard out, no faint exit frames (v9c: 1.42 -> 1.6, gB enters at 1.6)
+        tl.set("#aNum, #aTxt, #aKick", { opacity: 0 }, 1.6);  // v9c: was 1.42 -> 0.18 s empty before gB (bozukluk 0:01.5)
+
+        // ======================= B =======================
+        // v6.1: clean cut (no light leak) between the board and the question card
+        gsap.set("#bCard", { opacity: 0 });
+        gsap.set(["#bAlper", "#lock"], { opacity: 0 });
+        tl.fromTo("#camB", { rotationY: 10, rotationX: 5, z: -60 }, { rotationY: -5, rotationX: 0, z: 50, duration: 2.85, ease: "sine.inOut" }, 1.45);
+        tl.fromTo("#bBg", { x: 0 }, { x: 80, duration: 2.88, ease: "none" }, 1.6);
+        tl.fromTo("#bCard", { opacity: 0.9, z: -260, rotationX: 10, rotationY: -8 }, { opacity: 1, z: 0, rotationX: 0, rotationY: 0, duration: 0.45, ease: "expo.out" }, 1.52);
+        resolveIn("#bQ1 span:nth-child(1)", 1.7, 0.36);
+        resolveIn("#bQ1 span:nth-child(2)", 2.1, 0.36);
+        resolveIn("#bQ2 span", 2.28, 0.36);
+        tl.fromTo("#bMark", { opacity: 0, scale: 0.6, rotation: -14 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.4, ease: "back.out(1.7)" }, 1.54);
+        sweep("#bSweep1", 2.2, -500, 1400, 0.55);
+        // flip to the back on "Alper,"
+        gsap.set("#bBack", { opacity: 0 });
+        // v6.3: clean cut to the back side at 2.87 (no half-turned warm frame)
+        tl.set("#bCard", { rotationY: 180 }, 2.87);
+        tl.set("#bFront", { opacity: 0 }, 2.87);
+        tl.set("#bBack", { opacity: 1 }, 2.87);
+        gsap.set("#bAlper", { opacity: 0 }); tl.set("#bAlper", { opacity: 1, y: 0 }, 2.87);
+        gsap.set("#lock", { opacity: 0 }); tl.set("#lock", { opacity: 1 }, 2.87); tl.fromTo("#lock", { scale: 0.85 }, { scale: 1, duration: 0.3, ease: "back.out(1.8)", immediateRender: false }, 2.87);
+        tl.fromTo("#lockShackle", { y: -26 }, { y: 0, duration: 0.25, ease: "power3.in" }, 4.1);
+        // ghost words: the back side is fully composed from its first frame, words light up when spoken
+        const ghostIn = (sel, at, d) => tl.set(sel, { opacity: 1 }, at); // v8-e: hidden until spoken
+        gsap.set(["#bK span", "#bBelli span"], { opacity: 0 }); 
+        ghostIn("#bK span:nth-child(1)", 3.5, 0.3);
+        ghostIn("#bK span:nth-child(2)", 3.8, 0.3);
+        ghostIn("#bBelli span", 4.16, 0.24);
+        sweep("#bSweep2", 3.7, -600, 1500, 0.6);
+        // clean cut to the sales scene at 4.48 (no blur-through, no fading card)
+        // footage blur-through (balloon keepers excluded)
+        
+        tl.fromTo("#vC", { filter: "blur(16px)" }, { filter: "blur(0px)", duration: 0.4, ease: "power2.out" }, 7.48);
+
+
+        // ======================= S (sales proof) =======================
+        // v6.3 (team-lead 15 fps notes): clean cut from "belli.", phone pushes straight in from depth (vanishing point on the phone),
+        // one crisp notification inside the screen, Shopify green accents (#95BF47 / #008060), final value held >= 1.3 s.
+        const S0 = 4.48, GR = "#95BF47";
+        // grain jitters 12x per second (deterministic offsets)
+        for (let k = 0; k < 36; k++) tl.set("#sGrain", { x: ((k * 37) % 97) - 48, y: ((k * 53) % 89) - 44 }, S0 + k / 12);
+        gsap.set(["#sKick", "#sNum", "#sSub", "#sBag", "#sGlow", "#sGlow2", "#sPen"], { opacity: 0 });
+        tl.fromTo("#camS", { rotationY: 5, rotationX: 2 }, { rotationY: -2, rotationX: 0, duration: 3.0, ease: "sine.inOut" }, S0);
+        tl.fromTo("#sPhone", { z: -900, rotationY: 20, rotationX: 7 }, { z: 0, rotationY: 9, rotationX: 3, duration: 0.55, ease: "expo.out" }, S0);
+        tl.to("#sPhone", { rotationY: 5, duration: 2.2, ease: "sine.inOut" }, S0 + 0.55);
+        tl.fromTo("#sGlow", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power2.out" }, S0 + 0.3);
+        // chart: the line redraws left to right with a green pen head and a green trail
+        gsap.set("#sChartMask", { scaleX: 1 });
+        tl.fromTo("#sChartMask", { scaleX: 1 }, { scaleX: 0, duration: 1.0, ease: "power2.inOut", immediateRender: false }, S0 + 0.35);
+        tl.fromTo("#sChartG", { clipPath: "inset(232px 584px 123px 0px)" }, { clipPath: "inset(232px 0px 123px 0px)", duration: 1.0, ease: "power2.inOut", immediateRender: false }, S0 + 0.35);
+        tl.set("#sPen", { opacity: 1 }, S0 + 0.35);
+        tl.fromTo("#sPen", { x: 0 }, { x: 584, duration: 1.0, ease: "power2.inOut", immediateRender: false }, S0 + 0.35);
+        tl.to("#sPen", { opacity: 0, duration: 0.15 }, S0 + 1.3);
+        tl.fromTo("#sBag", { opacity: 0, scale: 0.5, rotation: -12 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.45, ease: "back.out(1.7)" }, S0 + 0.18);
+        tl.set("#sKick", { opacity: 1 }, S0 + 0.3); tl.fromTo("#sKick", { x: -24 }, { x: 0, duration: 0.3, ease: "power2.out", immediateRender: false }, S0 + 0.3); // v9: no faint kick
+        const sN = { v: 0 }, sEl = document.getElementById("sNum");
+        const fmt = (v) => "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        tl.fromTo("#sNum", { opacity: 0, scale: 0.94, transformOrigin: "0% 50%" }, { opacity: 1, scale: 1, duration: 0.25, ease: "expo.out" }, S0 + 0.3);
+        tl.fromTo(sN, { v: 0 }, { v: 5103.36, duration: 1.1, ease: "power3.out", onUpdate: () => { sEl.textContent = fmt(sN.v); }, immediateRender: false }, S0 + 0.32);
+        tl.set(sEl, { textContent: fmt(5103.36) }, S0 + 1.43);
+        tl.fromTo("#sNum", { textShadow: "0 0 0px rgba(149,191,71,0)" }, { textShadow: "0 0 42px rgba(149,191,71,0.6)", duration: 1.1, ease: "power2.out", immediateRender: false }, S0 + 0.32);
+        tl.to("#sNum", { textShadow: "0 0 22px rgba(149,191,71,0.35)", duration: 0.4, ease: "power2.out" }, S0 + 1.45);
+        tl.fromTo("#sNum", { scale: 1 }, { scale: 1.04, duration: 0.12, yoyo: true, repeat: 1, ease: "power2.out", immediateRender: false }, S0 + 1.43);
+        tl.fromTo("#sGlow2", { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1.05, duration: 0.6, ease: "power2.out" }, S0 + 0.9);
+        tl.fromTo("#sSub", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.35, ease: "power2.out" }, S0 + 1.55);
+        // one crisp lock-screen notification inside the screen; every ka-ching: green ring + "+1 sipariş" pill
+        const notes = document.getElementById("sNotes");
+        const NT = [S0 + 0.55, S0 + 0.95, S0 + 1.35];
+        const nd = document.createElement("div"); nd.className = "nt"; nd.style.top = "490px";
+        nd.innerHTML = '<img src="assets/v5/shopify-bag.png" alt=""><div class="ap">SHOPIFY</div><div class="tm">şimdi</div><div class="tx">Yeni sipariş</div>';
+        notes.appendChild(nd); gsap.set(nd, { opacity: 0 });
+        tl.fromTo(nd, { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 0.28, ease: "back.out(1.5)" }, NT[0]);
+        NT.forEach((t, i) => {
+          tl.fromTo(nd, { boxShadow: "inset 0 0 0 3px rgba(149,191,71,0.95), 0 18px 40px rgba(0,0,0,0.6)" }, { boxShadow: "inset 0 0 0 0px rgba(149,191,71,0), 0 18px 40px rgba(0,0,0,0.6)", duration: 0.35, ease: "power2.out", immediateRender: false }, t);
+          if (i) tl.fromTo(nd, { scale: 1 }, { scale: 1.04, duration: 0.1, yoyo: true, repeat: 1, ease: "power2.out", immediateRender: false }, t);
+          const p = document.createElement("div");
+          p.style.cssText = `position:absolute; left:${330 - i * 4}px; top:420px; height:52px; padding:0 20px; border-radius:26px; background:#008060; color:#fff; font-weight:800; font-size:28px; display:flex; align-items:center; white-space:nowrap; box-shadow:0 0 24px rgba(149,191,71,0.7)`;
+          p.textContent = "+1 sipariş"; notes.appendChild(p); gsap.set(p, { opacity: 0 });
+          tl.set(p, { opacity: 1 }, t + 0.02); tl.fromTo(p, { y: 30, scale: 0.8 }, { y: 0, scale: 1, duration: 0.18, ease: "back.out(2)", immediateRender: false }, t + 0.02);
+          tl.to(p, { y: -40, duration: 0.2, ease: "power2.in" }, t + 0.2); tl.set(p, { opacity: 0 }, t + 0.36); // v9: pill in/out hard, gone before the next one (no overlap, no faint)
+        });
+        // exit: everything recedes (never grows past the frame), C1 takes over at 7.48
+        tl.to("#sKick, #sNum, #sSub, #sBag", { opacity: 0, duration: 0.14, ease: "power1.in" }, S0 + 2.78);
+        tl.to("#camS", { z: -700, opacity: 0, duration: 0.08, ease: "power2.in" }, S0 + 2.92);  // v9c: exit was 7.24-7.48 -> near-empty frames at 0:07.47
+
+        // ======================= C =======================
+        const C = 7.48;
+        // C1
+        const rays = document.getElementById("rays");
+        for (let i = 0; i < 16; i++) {
+          const a = (i / 16) * Math.PI * 2;
+          mk("line", { x1: 350 + Math.cos(a) * 318, y1: 350 + Math.sin(a) * 318, x2: 350 + Math.cos(a) * 345, y2: 350 + Math.sin(a) * 345 }, rays);
+        }
+        gsap.set("#rays", { opacity: 0, scale: 0.9, svgOrigin: "350 350" });
+        gsap.set("#c1Glow", { opacity: 0 });
+        tl.fromTo("#camC1", { rotationY: 7, z: -80 }, { rotationY: -3, z: 30, duration: 2.3, ease: "sine.out" }, C);
+        tl.fromTo("#chk", { opacity: 0.85, scale: 0.92, z: -120 }, { opacity: 1, scale: 1, z: 0, duration: 0.6, ease: "expo.out" }, C);  // v9c: no near-empty first frames (bozukluk 0:07.47)
+        tl.fromTo("#ring", { strokeDashoffset: 1885 }, { strokeDashoffset: 0, duration: 1.76, ease: "power1.inOut" }, C);
+        resolveIn("#c1a span:nth-child(1)", C + 0.0, 0.36);
+        resolveIn("#c1a span:nth-child(2)", C + 0.26, 0.36);
+        resolveIn("#c1a span:nth-child(3)", C + 0.56, 0.36);
+        resolveIn("#c1b span:nth-child(1)", C + 0.98, 0.4);
+        resolveIn("#c1b span:nth-child(2)", C + 1.6, 0.3);
+        resolveIn("#c1c span", C + 1.76, 0.32);
+        tl.fromTo("#mag", { opacity: 0, scale: 0.7, svgOrigin: "350 350" }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.6)" }, C + 0.05);
+        tl.fromTo("#mag", { rotation: -8, svgOrigin: "350 350" }, { rotation: 8, duration: 1.5, ease: "sine.inOut", immediateRender: false }, C + 0.2);
+        tl.to("#mag", { opacity: 0, scale: 0.5, duration: 0.16, ease: "power2.in" }, C + 1.66);
+        tl.fromTo("#tick", { strokeDashoffset: 440 }, { strokeDashoffset: 0, duration: 0.34, ease: "power3.out" }, C + 1.76);
+        tl.fromTo("#rays", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1.08, duration: 0.3, ease: "expo.out" }, C + 1.86);
+        tl.to("#rays", { opacity: 0, duration: 0.3, ease: "power2.in" }, C + 2.16);
+        tl.fromTo("#c1Glow", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1.15, duration: 0.35, ease: "expo.out" }, C + 1.82);
+        tl.fromTo("#chk", { scale: 1 }, { scale: 1.05, duration: 0.14, yoyo: true, repeat: 1, ease: "power2.out", immediateRender: false }, C + 1.86);
+
+        // whip-pan-cut recipe: one strip, power3.inOut, capped 16 px horizontal blur peaking mid-whip, accent seam
+        const blurNode = document.getElementById("wpcBlurNode");
+        const bp = { v: 0 };
+        const wb = () => blurNode.setAttribute("stdDeviation", bp.v.toFixed(2) + " 0");
+        wb();
+        gsap.set("#strip", { x: 0 });
+        gsap.set(["#seam1", "#seam2"], { autoAlpha: 0 });
+        function whip(t, fromX, toX, seam, outT, inT) {
+          const W = 0.32;
+          tl.set(outT, { visibility: "hidden" }, t + 0.06);
+          gsap.set(inT, { visibility: "hidden" });
+          tl.set(inT, { visibility: "inherit" }, t + 0.26);
+          tl.fromTo("#strip", { x: fromX }, { x: toX, duration: W, ease: "power3.inOut", immediateRender: false }, t);
+          tl.to(bp, { v: 16, duration: W / 2, ease: "power3.in", onUpdate: wb }, t);
+          tl.to(bp, { v: 0, duration: W / 2, ease: "power3.out", onUpdate: wb }, t + W / 2);
+          tl.fromTo(seam, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.06, ease: "power1.out", immediateRender: false }, t);
+          tl.to(seam, { autoAlpha: 0, duration: 0.12, ease: "power1.in" }, t + W - 0.12);
+        }
+        whip(C + 2.16, 0, -1920, "#seam1", "#c1a, #c1b, #c1c", "#c2a, #c2b, #c2c, #strike");
+        whip(C + 4.54, -1920, -3840, "#seam2", "#c2a, #c2b, #c2c, #strike", "#c3a, #c3b, #c3c");
+
+        // C2: reels plane (3D, tilted) + clock
+        const flow = document.getElementById("reelFlow");
+        for (let col = 0; col < 4; col++) {
+          for (let r = 0; r < 6; r++) {
+            const d = document.createElement("div");
+            d.className = "reel";
+            d.style.left = 40 + col * 260 + "px";
+            d.style.top = -200 + r * 380 + (col % 2) * 170 + "px";
+            d.innerHTML = '<b style="bottom:52px"></b><b style="bottom:30px; right:100px"></b><u style="bottom:150px"></u><u style="bottom:106px"></u>';
+            flow.appendChild(d);
+          }
+        }
+        gsap.set("#reelPlane", { rotationX: 52, rotationZ: -22, z: -420, opacity: 0.0 });
+        const ticks = document.getElementById("ticks");
+        for (let i = 0; i < 60; i++) {
+          const a = (i / 60) * Math.PI * 2, big = i % 5 === 0;
+          const r1 = big ? 236 : 254;
+          mk("line", { x1: 300 + Math.cos(a) * r1, y1: 300 + Math.sin(a) * r1, x2: 300 + Math.cos(a) * 270, y2: 300 + Math.sin(a) * 270, "stroke-width": big ? 9 : 3, "stroke-opacity": big ? 0.9 : 0.35 }, ticks);
+        }
+        gsap.set("#strike", { scaleX: 0 });
+        tl.fromTo("#camC2", { rotationY: -7, rotationX: 4 }, { rotationY: 4, rotationX: 0, duration: 2.4, ease: "sine.inOut" }, C + 2.2);
+        tl.fromTo("#reelPlane", { opacity: 0 }, { opacity: 0.9, duration: 0.4, ease: "power2.out" }, C + 2.3);
+        tl.fromTo("#reelFlow", { y: 0 }, { y: -760, duration: 2.1, ease: "power1.in" }, C + 2.3);
+        tl.fromTo("#clock", { scale: 0.85, z: -300, rotationY: -25 }, { scale: 1, z: 0, rotationY: 0, duration: 0.7, ease: "expo.out" }, C + 2.3);
+        tl.fromTo("#hHand", { rotation: 0, svgOrigin: "300 300" }, { rotation: 720, svgOrigin: "300 300", duration: 1.8, ease: "power2.inOut" }, C + 2.45);
+        tl.fromTo("#mHand", { rotation: 0, svgOrigin: "300 300" }, { rotation: 4320, svgOrigin: "300 300", duration: 1.8, ease: "power2.inOut" }, C + 2.45);
+        resolveIn("#c2a span", C + 2.38, 0.36);
+        resolveIn("#c2b span", C + 2.76, 0.4);
+        resolveIn("#c2c span:nth-child(1)", C + 3.4, 0.36);
+        resolveIn("#c2c span:nth-child(2)", C + 4.04, 0.3);
+        resolveIn("#c2c span:nth-child(3)", C + 4.26, 0.3);
+        tl.to("#strike", { scaleX: 1, duration: 0.32, ease: "power3.inOut" }, C + 4.24);
+        // v8-e: no grey fade (ghost gate); the strike carries the negation
+        tl.to("#reelPlane", { opacity: 0.25, duration: 0.3, ease: "power2.out" }, C + 4.26);
+
+        // C3: radar
+        const blips = document.getElementById("blips");
+        const bl = [[44, 230], [128, 150], [212, 270], [300, 200]];
+        bl.forEach(([deg, r], i) => {
+          const a = ((deg - 90) * Math.PI) / 180;
+          const x = 340 + Math.cos(a) * r, y = 340 + Math.sin(a) * r;
+          mk("circle", { id: "bp" + i, cx: x, cy: y, r: 30, fill: "none", stroke: "#f4845d", "stroke-width": 4 }, blips);
+          mk("circle", { id: "bd" + i, cx: x, cy: y, r: 14, fill: "#f4845d" }, blips);
+        });
+        gsap.set("#sweepR", { rotation: 0 });
+        tl.fromTo("#camC3", { z: -60, rotationX: 8 }, { z: 110, rotationX: 2, duration: 1.0, ease: "sine.out" }, C + 4.9);
+        tl.fromTo("#radar", { scale: 0.8, rotationX: 30 }, { scale: 1, rotationX: 0, duration: 0.6, ease: "expo.out" }, C + 4.9);
+        const SW0 = C + 4.95, SWD = 1.25, SWDEG = 450;
+        tl.fromTo("#sweepR", { rotation: 0 }, { rotation: SWDEG, duration: SWD, ease: "none" }, SW0);
+        bl.forEach(([deg], i) => {
+          const t = SW0 + (deg / SWDEG) * SWD;
+          tl.fromTo("#bd" + i, { opacity: 0, scale: 0, svgOrigin: "340 340" }, { opacity: 1, scale: 1, duration: 0.2, ease: "back.out(2)", transformOrigin: "50% 50%" }, t);
+          tl.fromTo("#bp" + i, { opacity: 0.9, scale: 0.4, transformOrigin: "50% 50%" }, { opacity: 0, scale: 2.4, duration: 0.6, ease: "power2.out" }, t);
+        });
+        resolveIn("#c3a span:nth-child(1)", C + 4.79, 0.26);
+        resolveIn("#c3a span:nth-child(2)", C + 5.0, 0.3);
+        resolveIn("#c3a span:nth-child(3)", C + 5.26, 0.3);
+        tl.fromTo("#c3b span", { opacity: 0, y: 90, rotationX: -70 }, { opacity: 1, y: 0, rotationX: 0, duration: 0.42, ease: "expo.out", stagger: 0.035 }, C + 5.56);
+        resolveIn("#c3c span", C + 5.74, 0.34);
+        // exit: camera flies through
+        tl.to("#c3a, #c3b, #c3c", { opacity: 0, duration: 0.1, ease: "power1.in" }, 13.42);
+        tl.to("#camC3", { z: -700, opacity: 0, duration: 0.22, ease: "power2.in" }, 13.45);
+        
+
+        tl.set("#dimT", { height: "930px" }, 7.48);
+        tl.to({}, { duration: 13.6667 }, 0);
+        window.__timelines["main"] = tl;
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,7 @@
+.ycok { position: absolute; width: 96px; height: 96px; border-radius: 50%; background: #f4845d; color: #09090a; display: flex; align-items: center; justify-content: center; box-shadow: 0 20px 50px rgba(0,0,0,0.7); }
+.yfbar { position: absolute; bottom: 4px; width: 96px; height: 120px; border-radius: 14px 14px 4px 4px; background: linear-gradient(180deg, #8a8a92, #45454c); box-shadow: inset 0 0 0 3px rgba(255,255,255,0.35); }
+.yeth { color: transparent !important; }
+.yebg { position: absolute; left: 160px; top: 160px; width: 76px; height: 76px; border-radius: 50%; background: #f4845d; color: #09090a; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 30px rgba(0,0,0,0.6); }
+
+.ikc .ib.ibig { color: #f4845d; background: radial-gradient(circle at 35% 30%, #2a2a30, #0e0e10 72%); box-shadow: inset 0 0 0 3px rgba(244,132,93,0.55), 0 40px 80px rgba(0,0,0,0.7); }
+.ikc .ib.ibig .ibt { font-size: 84px; font-weight: 800; letter-spacing: -0.03em; color: #f4845d; }

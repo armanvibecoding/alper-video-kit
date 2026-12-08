@@ -1,0 +1,41 @@
+{
+ "samples": 20,
+ "issues": [
+  {
+   "t": 1.6,
+   "text": "neden",
+   "box": [
+    500,
+    753,
+    842,
+    901
+   ],
+   "why": "src-ui:19-.17",
+   "op": 1
+  },
+  {
+   "t": 1.6,
+   "text": "puanın",
+   "box": [
+    958,
+    748,
+    1311,
+    893
+   ],
+   "why": "src-ui:8& uzmanL*t 40 wordl, Bo",
+   "op": 1
+  },
+  {
+   "t": 1.6,
+   "text": "verildiği",
+   "box": [
+    1335,
+    744,
+    1717,
+    886
+   ],
+   "why": "src-ui:BE4Jwv4t,",
+   "op": 1
+  }
+ ]
+}

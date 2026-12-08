@@ -1,0 +1,24 @@
+// E5 accompaniment events (FINAL seconds)
+gsap.set("#dim", { opacity: 0 });
+Q(244.8, 248.0, { k: "TARAMA", lines: [["Günler,", "haftalar", "*gerekmiyor."]], wt: [244.88, 245.30, 246.48] });
+sfx(244.8, "whoosh-short", -31);
+CNT(246.0, { label: "ADAY", which: 1, from: 3, to: 2, text: "19 reel incelendi, 2 aday bulundu.", box: [546, 187, 1101, 221] });
+sfx(246.0, "ping", -32);
+LIST(249.6, 255.8, { k: "YÖNTEM", items: [{ s: "Doğru açıyla test", t: 249.90 }, { s: "Tutanı ölçekle", t: 251.54 }, { s: "Tutmayanı bırak", t: 253.6, mode: "strike" }] });
+sfx(250.2, "click-soft", -32); sfx(251.6, "pop", -32); sfx(253.6, "click", -32);
+Q(257.2, 262.6, { k: "YURT DIŞI", lines: [["Sadece", "ürün", "değil,", "bir", "*marka."]], wt: [258.14, 258.62, 258.98, 259.12, 260.06] });
+sfx(257.2, "whoosh-short", -31);
+LIST(264.2, 268.5, { k: "UYARLA", items: [{ s: "İngilizce", t: 264.82 }, { s: "Almanca", t: 266.52 }, { s: "Türkçe", t: 268.10 }] });
+sfx(264.6, "click-soft", -32); sfx(266.2, "click-soft", -32); sfx(267.6, "click-soft", -32);
+CARD(268.6, 270.95, { score: 79, subs: [15, 17, 17, 15, 15], words: ["Mutlaka", "*satış", "yapacaktır."], wt: [269.1, 269.5, 269.9] });
+sfx(268.6, "whoosh-short", -30); sfx(268.9, "pop", -31);
+MAP(271.8, 281.2, { k: "YURT DIŞINDAN GELDİ", pairs: [["The Voice", "O Ses", 271.9], ["Bird", "Martı", 275.0], ["eBay", "GittiGidiyor", 279.0]] });
+sfx(271.9, "click-soft", -32); sfx(275.0, "click-soft", -32); sfx(279.0, "click-soft", -32);
+CH(282.8, 285.8, { n: 3, lines: ["Yurt dışından", "örnek"] });
+sfx(282.8, "impact-bass-1@1.85:0.27", -29); sfx(285.5, "whoosh-short", -31);
+LIST(287.2, 295.8, { k: "BU SAYFADA GÖR", items: [{ s: "Reklam videosu", t: 288.08 }, { s: "Organik içerik", t: 289.58 }, { s: "Kurgu", t: 291.02 }, { s: "Teklif", t: 294.14 }] });
+sfx(287.6, "click-soft", -32); sfx(289.6, "click-soft", -32); sfx(290.6, "click-soft", -32); sfx(293.2, "pop", -32);
+Q(296.0, 300.6, { k: "YURT DIŞI", lines: [["A'dan", "Z'ye", "*lokalleştir."]], wt: [296.50, 296.94, 297.44] });
+sfx(296.0, "whoosh-short", -31);
+STAT(301.4, 304.9, { k: "KANITLANMIŞ", big: "%99", small: "kendini kanıtlamış", tb: 301.6, ts: 302.6 });
+sfx(301.6, "pop", -31);

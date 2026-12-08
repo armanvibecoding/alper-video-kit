@@ -1,0 +1,21 @@
+scene("u9");
+dimIn(L(512.1), 0.01);
+sceneIn("u9", L(512.15), "flip");
+drift("u9", L(512.15), L(516.2), { rotationY: -8, rotationX: 4 }, { rotationY: 6, rotationX: 0 });
+tl.fromTo("#u9shop", { opacity: 0, x: 200, rotation: 8 }, { opacity: 1, x: 0, rotation: 0, duration: 0.5, ease: "expo.out" }, L(512.3));
+gsap.set("#u9x", { opacity: 0 });
+wordsIn("#u9a", [512.78, 513.20, 513.58], 0.3);
+wordsIn("#u9b", [514.02, 514.12], 0.3);
+gsap.set("#u9strike", { scaleX: 0, transformOrigin: "0% 50%" });
+tl.fromTo("#u9strike", { scaleX: 0 }, { scaleX: 1, duration: 0.25, ease: "power3.out" }, L(514.3));
+tl.set("#u9x", { opacity: 1 }, L(514.12)); tl.fromTo("#u9x", { scale: 1.3, transformOrigin: "50% 50%" }, { scale: 1, duration: 0.2, ease: "back.out(2)" }, L(514.12));
+tl.to("#u9shop", { rotation: -4, scale: 0.94, duration: 0.25, ease: "power2.out" }, L(514.12));
+wordsIn("#u9c", [514.44], 0.3);
+// the good part: X goes, card comes back lit
+tl.set("#u9x", { opacity: 0 }, L(514.98));
+tl.to("#u9shop", { rotation: 0, scale: 1.06, boxShadow: "inset 0 0 0 6px #f4845d, 0 40px 90px rgba(0,0,0,0.75)", duration: 0.3, ease: "back.out(1.8)" }, L(514.98));
+wordsIn("#u9d", [514.98], 0.36);
+wordsIn("#u9e", [515.70], 0.32);
+sceneOut("u9", L(516.05), "sink");
+dimOut(L(516.15), 0.35);
+sfx(512.15, "whoosh-short", -30); sfx(514.06, "whoosh-short", -31); sfx(514.5, "impact-bass-1@1.85:0.27", -32); sfx(514.98, "pop", -29);
